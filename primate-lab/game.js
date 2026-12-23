@@ -33292,8 +33292,8 @@ function buildWorld() {
   box3("emit", -25.95, 3.75, -68.5, 0.05, 0.4, 1.3, { nocol: true, emit: [0.1, 1, 0.35] });
   lights.push({ p: [-25.4, 2.6, -68.5], n: [1, 0, 0], c: [0.2, 1.6, 0.6], r: 6 });
   lights.push({ p: [-28, 2.6, -68.5], n: [0, -1, 0], c: [0.6, 2, 0.9], r: 4 });
-  const ICE = [0.75, 0.95, 1.35];
-  for (const x of [32, 42, 52]) for (const z of [-64, -74, -84]) lamp(x, 6.94, z, [0, -1, 0], ICE, 4.4, 1.4, 0.5, 11);
+  const ICE2 = [0.75, 0.95, 1.35];
+  for (const x of [32, 42, 52]) for (const z of [-64, -74, -84]) lamp(x, 6.94, z, [0, -1, 0], ICE2, 4.4, 1.4, 0.5, 11);
   box3("iceProp", 42, 1.6, -88, 32, 3.2, 4);
   {
     const L = Math.hypot(8, 3.2), a2 = Math.atan2(3.2, 8), c2 = Math.cos(a2), s = Math.sin(a2), th = 0.4;
@@ -33311,7 +33311,7 @@ function buildWorld() {
   generator(30, 0, -75);
   generator(46, 0, -80);
   generator(50, 0, -68);
-  lamp(62, 3.44, -74, [0, -1, 0], ICE, 2.4, 1, 0.4, 8);
+  lamp(62, 3.44, -74, [0, -1, 0], ICE2, 2.4, 1, 0.4, 8);
   crate(64.5, 0, -69, 1, 0.2);
   crate(28, 0, -60, 1.1, 0.4);
   doorX(26, -82, -79, 0, 3, 1);
@@ -40008,7 +40008,7 @@ var players = () => Object.entries(g.ents).filter(([, e2]) => e2.k === "p");
 var isM = (id) => !!id && (id === g.mon || id === g.mon2 || !!(g.mx && g.mx[id] !== void 0) || g.mode === "sandbox" && g.ents[id]?.k === "p");
 var killer = (by) => g.phase === "play" && (g.mode === "be" && by === g.mon || g.mode === "sandbox" && g.ents[by]?.k === "p");
 var mtOf = (id) => g.mx?.[id] ?? (g.mode === "sandbox" && g.ents[id]?.k === "p" ? g.ents[id].mt | 0 : id === g.mon2 ? g.mt2 : g.mt);
-var MODES = ["regular", "run", "horror", "be", "hide", "infect", "sandbox"];
+var MODES = ["regular", "run", "horror", "be", "hide", "infect", "freeze", "banana", "sandbox"];
 var monIds = () => [g.mon, g.mon2, ...Object.keys(g.mx || {})].filter((q2) => q2 && poses[q2]);
 var inLobby = (h) => h[0] > -10 && h[0] < 45 && h[2] > -4;
 var fmt = (t) => (t / 60 | 0) + ":" + String(t % 60 | 0).padStart(2, "0");
@@ -40056,7 +40056,13 @@ function startMode(mode, by, mt) {
     e2.st = "free";
     e2.arms = 0;
     e2.hp = 100;
+    e2.fz = 0;
+    e2.bn = 0;
+    e2.p0 = e2.pts;
   }
+  g.bn = [];
+  g.bnT = {};
+  g.mvp = null;
   const np = players().length;
   if (mode === "regular") {
     g.phase = "play";
@@ -40085,6 +40091,15 @@ function startMode(mode, by, mt) {
       const ids = Object.keys(g.ents), bb = ids.filter((i) => g.ents[i].k === "bot"), pz2 = rnd(bb.length ? bb : ids);
       g.ents[pz2].it = 1;
       say("INFECTION! " + g.ents[pz2].name + " IS INFECTED. DON'T GET TAGGED!");
+    } else if (mode === "banana") {
+      const n = fill2(np) || 4;
+      for (let i = 0; i < n; i++) addBot(i, nav.near([curMap().bots[0] - 4 + i % 5 * 2, 0, curMap().bots[2] - Math.floor(i / 5) * 1.6]));
+      const comp = nav.comp[nav.near(curMap().spawns[0])];
+      for (let i = 0; i < 30; i++) {
+        const q2 = nav.nodes[nav.random(comp)];
+        g.bn.push([+q2.x.toFixed(2), +(q2.y + 0.8).toFixed(2), +q2.z.toFixed(2), i < 3 ? 1 : 0]);
+      }
+      say("BANANA HUNT! GRAB THE MOST BANANAS! GOLD ONES ARE WORTH 5");
     } else if (mode === "sandbox") {
       g.dn = 0;
       if (g.ents[by]) g.ents[by].mt = ci(mt ?? 0, MON.length - 1);
@@ -40095,7 +40110,7 @@ function startMode(mode, by, mt) {
       g.mon = "mon";
       agents.mon = new Agent(nav, "mon", curMap().mon, MON[g.mt]);
       poses.mon = agents.mon.pose();
-      if (curMap().mon2 && mode !== "hide") {
+      if (curMap().mon2 && mode !== "hide" && mode !== "freeze") {
         g.mt2 = (g.mt + 1 + (R1() * (MON.length - 1) | 0)) % MON.length;
         g.ents.mon2 = newEnt({ name: MON[g.mt2].name, k: "mon", st: "in" });
         g.mon2 = "mon2";
@@ -40104,7 +40119,7 @@ function startMode(mode, by, mt) {
       }
       const n = fill2(np);
       for (let i = 0; i < n; i++) addBot(i, nav.near([curMap().bots[0] - 4 + i % 5 * 2, 0, curMap().bots[2] - Math.floor(i / 5) * 1.6]));
-      say(mode === "hide" ? "HIDE AND SEEK! HIDE BEFORE " + MON[g.mt].name + " COMES LOOKING!" : mode === "horror" ? "HORROR RUN: SURVIVE AS LONG AS YOU CAN!" : (g.mon2 ? MON[g.mt].name + " AND " + MON[g.mt2].name + " ARE" : MON[g.mt].name + " IS") + " HUNTING! TURN ON 5 GENERATORS");
+      say(mode === "freeze" ? "FREEZE TAG! " + MON[g.mt].name + " FREEZES YOU. TOUCH FROZEN FRIENDS TO SAVE THEM!" : mode === "hide" ? "HIDE AND SEEK! HIDE BEFORE " + MON[g.mt].name + " COMES LOOKING!" : mode === "horror" ? "HORROR RUN: SURVIVE AS LONG AS YOU CAN!" : (g.mon2 ? MON[g.mt].name + " AND " + MON[g.mt2].name + " ARE" : MON[g.mt].name + " IS") + " HUNTING! TURN ON 5 GENERATORS");
     }
   }
   dirty = true;
@@ -40146,7 +40161,7 @@ function rip(by, id, side) {
   if (!a2 || !b2 || Math.hypot(a2.h[0] - b2.h[0], a2.h[1] - b2.h[1], a2.h[2] - b2.h[2]) > 5) return;
   e2.arms |= side;
   award(by, 50);
-  fx({ t: "fx", k: "rip", p: rd(side === 1 ? b2.l : b2.r), c: e2.color, s: side, id });
+  fx({ t: "fx", k: "rip", p: rd(side === 1 ? b2.l : b2.r), c: e2.color, s: side, id, by });
   say(g.ents[by].name + " RIPPED OFF " + e2.name + "'S ARM!");
   hitT[id] = 0;
   hurt(id, e2.arms === 3 ? 100 : 45, by, true);
@@ -40163,6 +40178,7 @@ function tear(by, id) {
   hitT[id] = 0;
   hurt(id, 999, by, true);
 }
+var lastBy = {};
 var hitT = {};
 var aiT = {};
 var ragV = {};
@@ -40174,6 +40190,7 @@ function hurt(id, dmg, by, force) {
   const now2 = performance.now() / 1e3;
   if (!force && (hitT[id] || 0) > now2) return;
   hitT[id] = now2 + 0.45;
+  lastBy[id] = by;
   e2.hp = Math.max(0, (e2.hp ?? 100) - dmg);
   award(by, Math.round(dmg / 2));
   const p = poses[id];
@@ -40204,7 +40221,7 @@ function caught(id) {
         }
         v = [dx, 1.6, dz];
       }
-      fx({ t: "fx", k: "rag", id, p: rd(poses[id].h), v: rd(v), hd: headOff[id] ? 1 : 0 });
+      fx({ t: "fx", k: "rag", id, p: rd(poses[id].h), v: rd(v), hd: headOff[id] ? 1 : 0, by: lastBy[id] });
     }
   }
   delete ragV[id];
@@ -40223,10 +40240,60 @@ function caught(id) {
   dirty = true;
 }
 function endRound(t) {
+  if (g.mode !== "sandbox") {
+    let mv = null, ms = 0;
+    for (const id in g.ents) {
+      const e2 = g.ents[id];
+      if (isM(id) && id !== g.mon) continue;
+      const sc = (e2.pts | 0) - (e2.p0 | 0);
+      if (sc > ms) {
+        ms = sc;
+        mv = id;
+      }
+    }
+    if (mv) {
+      award(mv, 100);
+      g.mvp = mv;
+      t += "  -  MVP: " + g.ents[mv].name + " (+100)";
+    }
+  }
   g.phase = "end";
   g.left = 8;
   say(t);
   for (const id in agents) if (!isM(id)) delete agents[id], delete g.ents[id], delete poses[id];
+  dirty = true;
+}
+var frzImm = {};
+function freezeE(id, by) {
+  const e2 = g.ents[id], n = performance.now() / 1e3;
+  if (g.mode !== "freeze" || g.phase !== "play" || !e2 || e2.fz || e2.st !== "in" || isM(id) || e2.fl & 8 || frzImm[id] > n) return;
+  e2.fz = 1;
+  award(by, 30);
+  say(e2.name + " WAS FROZEN! " + alive().filter(([, q2]) => !q2.fz).length + " LEFT");
+  if (poses[id]) fx({ t: "fx", k: "freeze", p: rd(poses[id].h) });
+  dirty = true;
+}
+function thaw(by, id) {
+  const a2 = g.ents[by], b2 = g.ents[id];
+  if (g.mode !== "freeze" || g.phase !== "play" || !a2 || !b2 || !b2.fz || a2.fz || isM(by) || a2.st !== "in") return;
+  const p = poses[by], q2 = poses[id];
+  if (!p || !q2 || Math.hypot(p.h[0] - q2.h[0], p.h[2] - q2.h[2]) > 1.8) return;
+  b2.fz = 0;
+  frzImm[id] = performance.now() / 1e3 + 2.5;
+  award(by, 40);
+  a2.tags++;
+  say(a2.name + " UNFROZE " + b2.name + "!");
+  fx({ t: "fx", k: "thaw", p: rd(q2.h), by });
+  dirty = true;
+}
+function eat(i, by) {
+  const b2 = g.bn?.[i], e2 = g.ents[by];
+  if (g.mode !== "banana" || g.phase !== "play" || !b2 || !e2 || e2.st !== "in") return;
+  e2.bn = (e2.bn | 0) + (b2[3] ? 5 : 1);
+  award(by, b2[3] ? 50 : 10);
+  g.bn[i] = 0;
+  (g.bnT ?? (g.bnT = {}))[i] = performance.now() / 1e3 + 4 + R1() * 3;
+  fx({ t: "fx", k: "eat", p: b2.slice(0, 3), gold: b2[3], by });
   dirty = true;
 }
 function infect(by, id) {
@@ -40263,7 +40330,7 @@ function hostStep(dt) {
   tagLock -= dt;
   const on2 = g.phase !== "count";
   const pr = [];
-  for (const [id, e2] of alive()) if (poses[id] && !inLobby(poses[id].h)) pr.push({ id, h: poses[id].h });
+  for (const [id, e2] of alive()) if (poses[id] && !inLobby(poses[id].h) && !e2.fz) pr.push({ id, h: poses[id].h });
   for (const id in agents) {
     const a2 = agents[id];
     if (a2.held) {
@@ -40282,6 +40349,54 @@ function hostStep(dt) {
     }
     if (g.mode === "sandbox" && !isM(id)) {
       a2.move(dt, 0);
+      poses[id] = a2.pose();
+      continue;
+    }
+    if (g.mode === "banana" && !isM(id)) {
+      if (!on2) {
+        a2.move(dt, 0);
+      } else {
+        let bk = -1, bd = 1e9;
+        const hs = id.charCodeAt(id.length - 1);
+        g.bn.forEach((b2, k) => {
+          if (!b2) return;
+          const d2 = Math.hypot(b2[0] - a2.pos[0], b2[2] - a2.pos[2]) + (hs * 7 + k * 13) % 11 * 0.7;
+          if (d2 < bd) {
+            bd = d2;
+            bk = k;
+          }
+        });
+        if (bk >= 0) {
+          const b2 = g.bn[bk];
+          a2.seek(dt, [b2[0], b2[1] - 0.8 + 0.6, b2[2]], 3.1);
+          if (Math.hypot(b2[0] - a2.pos[0], b2[2] - a2.pos[2]) < 0.9 && Math.abs(b2[1] - 0.8 - a2.pos[1]) < 1.2) eat(bk, id);
+        } else a2.move(dt, 0);
+      }
+      poses[id] = a2.pose();
+      continue;
+    }
+    if (g.mode === "freeze" && !isM(id)) {
+      const me2 = g.ents[id];
+      if (!me2 || me2.fz || !on2) {
+        a2.move(dt, 0);
+      } else {
+        const th = monIds().map((q2) => poses[q2].h), dm = (p) => th.reduce((m, h) => Math.min(m, Math.hypot(h[0] - p[0], h[2] - p[2])), 99);
+        let tg = null, td = 16;
+        if (dm(a2.pos) > 3.5) for (const q2 in g.ents) {
+          const e3 = g.ents[q2];
+          if (!e3.fz || !poses[q2]) continue;
+          const h = poses[q2].h, d2 = Math.hypot(h[0] - a2.pos[0], h[2] - a2.pos[2]);
+          if (d2 < td && dm(h) > 4.5) {
+            td = d2;
+            tg = q2;
+          }
+        }
+        if (tg) {
+          const h = poses[tg].h;
+          a2.seek(dt, h, 4.2);
+          if (Math.hypot(h[0] - a2.pos[0], h[2] - a2.pos[2]) < 0.9) thaw(id, tg);
+        } else a2.flee(dt, th, 4.3);
+      }
       poses[id] = a2.pose();
       continue;
     }
@@ -40322,10 +40437,13 @@ function hostStep(dt) {
           fx({ t: "fx", k: "growl", p: a2.head() });
         }
         if (c2) {
-          const n = performance.now() / 1e3;
-          if (!(aiT[c2] > n)) {
-            aiT[c2] = n + 1.1;
-            hurt(c2, 34, id);
+          if (g.mode === "freeze") freezeE(c2, id);
+          else {
+            const n = performance.now() / 1e3;
+            if (!(aiT[c2] > n)) {
+              aiT[c2] = n + 1.1;
+              hurt(c2, 34, id);
+            }
           }
         }
       } else a2.move(dt, 0);
@@ -40401,8 +40519,8 @@ function hostStep(dt) {
     g.left -= dt;
     if (g.phase === "count" && g.left <= 0) {
       g.phase = "play";
-      g.left = g.mode === "be" ? 240 : g.mode === "horror" || g.mode === "sandbox" ? 99999 : g.mode === "hide" ? 150 : g.mode === "infect" ? 180 : 480;
-      say(g.mode === "sandbox" ? "SANDBOX! LOOK AT YOUR LEFT HAND FOR THE MENU (OR A / B / HOLD X TO LEAVE)" : g.mode === "infect" ? "GO! RUN FROM THE INFECTED!" : g.mode === "hide" ? "READY OR NOT, HERE IT COMES!" : g.mode === "horror" ? "RUN! MORE MONSTERS ARE COMING..." : "THE MONSTER IS LOOSE!");
+      g.left = g.mode === "be" ? 240 : g.mode === "horror" || g.mode === "sandbox" ? 99999 : g.mode === "hide" ? 150 : g.mode === "infect" || g.mode === "freeze" ? 180 : g.mode === "banana" ? 120 : 480;
+      say(g.mode === "freeze" ? "RUN! DON'T GET FROZEN!" : g.mode === "banana" ? "GO! GRAB THOSE BANANAS!" : g.mode === "sandbox" ? "SANDBOX! LOOK AT YOUR LEFT HAND FOR THE MENU (OR A / B / HOLD X TO LEAVE)" : g.mode === "infect" ? "GO! RUN FROM THE INFECTED!" : g.mode === "hide" ? "READY OR NOT, HERE IT COMES!" : g.mode === "horror" ? "RUN! MORE MONSTERS ARE COMING..." : "THE MONSTER IS LOOSE!");
     } else if (g.phase === "play" && g.mode === "horror") {
       g.el += dt;
       const n = Object.keys(g.mx).length;
@@ -40418,6 +40536,26 @@ function hostStep(dt) {
       if (!alive().some(([, e2]) => e2.k === "p")) endRound("ROUND OVER - SURVIVED " + fmt(g.el));
     } else if (g.phase === "play" && g.mode === "sandbox") {
       g.left = 99999;
+    } else if (g.phase === "play" && g.mode === "freeze") {
+      const live = alive().filter(([, e2]) => !e2.fz);
+      if (!live.length) endRound("EVERYONE IS FROZEN! THE MONSTER WINS");
+      else if (g.left <= 0) {
+        for (const [id] of live) award(id, 150);
+        endRound("TIME UP! " + live.length + " MONKEYS STAYED UNFROZEN!");
+      }
+    } else if (g.phase === "play" && g.mode === "banana") {
+      const nw = performance.now() / 1e3;
+      for (const k in g.bnT || {}) if (g.bnT[k] < nw) {
+        delete g.bnT[k];
+        const q2 = nav.nodes[nav.random(nav.comp[nav.near(curMap().spawns[0])])];
+        g.bn[k] = [+q2.x.toFixed(2), +(q2.y + 0.8).toFixed(2), +q2.z.toFixed(2), R1() < 0.08 ? 1 : 0];
+        dirty = true;
+      }
+      if (g.left <= 0) {
+        const w = Object.entries(g.ents).filter(([q2]) => !isM(q2)).sort((x, y) => (y[1].bn | 0) - (x[1].bn | 0))[0];
+        if (w && w[1].bn) award(w[0], 200);
+        endRound("BANANA HUNT OVER! " + (w && w[1].bn ? w[1].name + " WINS WITH " + w[1].bn + " BANANAS" : "NOBODY GOT ANY"));
+      }
     } else if (g.phase === "play" && g.mode === "infect") {
       const sv2 = alive().filter(([, e2]) => !e2.it);
       if (!sv2.length) endRound("EVERYONE GOT INFECTED!");
@@ -40441,8 +40579,8 @@ function hostStep(dt) {
   if (secT > 1) {
     secT = 0;
     dirty = true;
-    if (g.phase === "play" && (g.mode === "run" || g.mode === "horror" || g.mode === "hide" || g.mode === "infect")) {
-      for (const [id, e2] of alive()) if (e2.k === "p" && !(g.mode === "infect" && e2.it)) e2.pts += g.mode === "horror" ? 2 : 1;
+    if (g.phase === "play" && (g.mode === "run" || g.mode === "horror" || g.mode === "hide" || g.mode === "infect" || g.mode === "freeze")) {
+      for (const [id, e2] of alive()) if (e2.k === "p" && !(g.mode === "infect" && e2.it) && !e2.fz) e2.pts += g.mode === "horror" ? 2 : 1;
     }
   }
 }
@@ -40548,6 +40686,10 @@ var net = new Net({
           hurt(id, 999, from, true);
           say(e2.name + " THREW " + q2.name + "!");
         }
+      } else if (d2.t === "thaw") thaw(from, String(d2.id));
+      else if (d2.t === "eat" && Number.isInteger(d2.i)) {
+        const b2 = g.bn?.[d2.i], q2 = poses[from];
+        if (b2 && q2 && Math.hypot(q2.h[0] - b2[0], q2.h[1] - b2[1], q2.h[2] - b2[2]) < 1.8) eat(d2.i, from);
       } else if (d2.t === "spawn" && g.mode === "sandbox" && g.phase === "play" && num(d2.p, 3)) {
         const q2 = poses[from];
         if (q2 && Math.hypot(q2.h[0] - d2.p[0], q2.h[2] - d2.p[2]) < 4) addDummy(nav.nodes[nav.near(d2.p)]);
@@ -40624,11 +40766,31 @@ function playFx(d2) {
   if (d2.k === "growl") snd.growl(d2.p);
   else if (d2.k === "power") snd.power(d2.p);
   else if (d2.k === "puff") puff(d2.p, d2.c);
-  else if (d2.k === "rip") dropArm(d2);
-  else if (d2.k === "tear") dropHalves(d2);
+  else if (d2.k === "rip") {
+    dropArm(d2);
+    if (d2.by === me) chal("arm");
+  } else if (d2.k === "tear") dropHalves(d2);
   else if (d2.k === "part") dropPart(d2);
-  else if (d2.k === "rag") makeRag(d2);
-  else if (d2.k === "clearRag") {
+  else if (d2.k === "rag") {
+    makeRag(d2);
+    if (d2.by === me) chal("smash");
+  } else if (d2.k === "freeze") {
+    snd.scare?.();
+    puff(d2.p, 4);
+  } else if (d2.k === "thaw") {
+    snd.power(d2.p);
+    if (d2.by === me) {
+      chal("thaw");
+      hud("YOU SAVED A FRIEND! +40");
+    }
+  } else if (d2.k === "eat") {
+    snd.key();
+    if (d2.by === me) {
+      chal("banana", d2.gold ? 5 : 1);
+      hud(d2.gold ? "GOLD BANANA! +5" : "+1 BANANA");
+      snd.cash();
+    }
+  } else if (d2.k === "clearRag") {
     while (RAGS.length) RAGS.pop().a.dispose();
   } else if (d2.k === "hit") gotHit(d2);
   else if (d2.k === "grab" && d2.id === me) {
@@ -40916,8 +41078,17 @@ function changed() {
   loco.maxJump = (mon ? MON[mtOf(me)].maxJ : 6.8) * (mods.SPEED ? 1.8 : 1);
   loco.jump = (mon ? MON[mtOf(me)].jump : 1.12) * (mods.SPEED ? 1.35 : 1);
   if (!roundOn() || e2.st !== "in") e2.arms = 0;
-  loco.off[0] = !!(e2.arms & 1);
-  loco.off[1] = !!(e2.arms & 2);
+  const frz = g.mode === "freeze" && !!e2.fz && roundOn();
+  loco.off[0] = !!(e2.arms & 1) || frz;
+  loco.off[1] = !!(e2.arms & 2) || frz;
+  if (frz && !myFz) {
+    hud("YOU'RE FROZEN! A FRIEND CAN TOUCH YOU TO UNFREEZE YOU");
+    buzz(1, 400);
+  } else if (!frz && myFz && roundOn()) {
+    hud("UNFROZEN! RUN!");
+    snd.power(camP.toArray());
+  }
+  myFz = frz;
   if (e2.arms && e2.arms !== lastArms) {
     snd.pop();
     buzz(1, 250);
@@ -40926,6 +41097,7 @@ function changed() {
   lastArms = e2.arms;
   if (g.round !== lastRound) {
     lastRound = g.round;
+    clearMess();
     if (!roundOn() && !inLobby([rig.position.x, 0, rig.position.z])) tp(SPAWNS.lobby, 0);
     if (roundOn() && e2.st === "in") {
       if (g.mode === "sandbox") {
@@ -40950,6 +41122,7 @@ function changed() {
   if (e2.st !== lastSt) {
     if (e2.st === "out" && g.mode === "horror") {
       const t = Math.round(g.el);
+      chalMax("surv", t);
       if (t > (sv.bestSurv || 0)) {
         sv.bestSurv = t;
         needSave = true;
@@ -40968,6 +41141,12 @@ function changed() {
     lastSt = e2.st;
   }
   if (g.phase !== lastPhase) {
+    if (g.phase === "end" && lastPhase === "play" && e2.st !== "free" && g.mode !== "sandbox") {
+      chal("round");
+      const won = g.mvp === me || (e2.st === "in" || e2.st === "safe") && !e2.fz && !(g.mode === "infect" && e2.it) && !/MONSTER WINS|GOT EVERYONE|KNOCKED OUT EVERYONE/.test(g.msg) && !(g.mode === "be" && g.mon !== me && !/MONKEYS WIN/.test(g.msg)) && !(g.mode === "banana" && !new RegExp("^BANANA HUNT OVER! " + (e2.name || "").replace(/[^A-Z0-9 ]/g, "") + " WINS").test(g.msg)) || g.mode === "be" && g.mon === me && /KNOCKED OUT EVERYONE/.test(g.msg);
+      if (won) chal("win");
+      if (g.mvp === me) setTimeout(() => hud("YOU WERE THE MVP! +$100"), 1800);
+    }
     if (g.phase === "end") {
       if (e2.st !== "out") snd.win();
       else snd.lose();
@@ -41155,7 +41334,7 @@ function press(k) {
   }
   screen();
 }
-var mb = new Panel(scene, [4.3, 1.5, 0.07], [1, 0, 0], [0, 1, 0], 4.6, 2.3, 260, { keys: MODES.map((m, i) => ({ id: m, x: i < 4 ? (i - 1.5) * 1.12 : (i - 5) * 1.12, y: i < 4 ? 0.33 : -0.67, w: 1.06, h: 0.9 })) });
+var mb = new Panel(scene, [4.3, 1.5, 0.07], [1, 0, 0], [0, 1, 0], 4.6, 2.3, 260, { keys: MODES.map((m, i) => ({ id: m, x: i < 5 ? (i - 2) * 0.9 : (i - 6.5) * 0.9, y: i < 5 ? 0.33 : -0.67, w: 0.86, h: 0.9 })) });
 function wrap(c2, t, x, y, w, lh) {
   let l = "";
   for (const q2 of t.split(" ")) {
@@ -41173,7 +41352,7 @@ function modeBoard() {
   const k = g.mode + g.phase;
   if (k === mbKey) return;
   mbKey = k;
-  const MD = { regular: ["REGULAR", "#2f8f46", "Classic tag. Orange is it."], run: ["RUN", "#2a62b0", "Turn on 5 generators and escape."], horror: ["HORROR RUN", "#6a2a8a", "Survive! More monsters keep coming."], be: ["BE MONSTER", "#a3242a", "Hunt everyone. Rip and tear!"], hide: ["HIDE & SEEK", "#2a8a86", "Hide! It comes looking in 25 seconds."], infect: ["INFECTION", "#7a8a1a", "Get tagged and you join the infected!"], sandbox: ["SANDBOX", "#c26a12", "Spawn monkeys, pick ANY monster, smash!"] };
+  const MD = { regular: ["REGULAR", "#2f8f46", "Classic tag. Orange is it."], run: ["RUN", "#2a62b0", "Turn on 5 generators and escape."], horror: ["HORROR RUN", "#6a2a8a", "Survive! More monsters keep coming."], be: ["BE MONSTER", "#a3242a", "Hunt everyone. Rip and tear!"], hide: ["HIDE & SEEK", "#2a8a86", "Hide! It comes looking in 25 seconds."], infect: ["INFECTION", "#7a8a1a", "Get tagged and you join the infected!"], freeze: ["FREEZE TAG", "#3a8ad0", "Caught = frozen. Touch friends to unfreeze!"], banana: ["BANANA HUNT", "#b89400", "Grab the most bananas. Gold = 5!"], sandbox: ["SANDBOX", "#c26a12", "Spawn monkeys, pick ANY monster, smash!"] };
   mb.draw((c2, W, H) => {
     c2.fillStyle = "#14161b";
     c2.fillRect(0, 0, W, H);
@@ -41191,11 +41370,11 @@ function modeBoard() {
       c2.fillStyle = on2 ? "#30343d" : "#1f2228";
       rr(c2, x - w / 2 + 4, y - h / 2 + 4, w - 8, h - 8, 14);
       c2.fillStyle = "#fff";
-      c2.font = "bold 34px sans-serif";
-      c2.fillText(t, x, y - h / 2 + 44, w - 20);
-      c2.font = "22px sans-serif";
+      c2.font = "bold 30px sans-serif";
+      c2.fillText(t, x, y - h / 2 + 42, w - 16);
+      c2.font = "20px sans-serif";
       c2.fillStyle = "#c9d0dc";
-      wrap(c2, d2, x, y - h / 2 + 78, w - 30, 26);
+      wrap(c2, d2, x, y - h / 2 + 72, w - 24, 24);
       if (kk.id === "horror" && sv.bestSurv) {
         c2.fillStyle = "#ffd23c";
         c2.font = "bold 22px sans-serif";
@@ -41708,6 +41887,7 @@ function mineStep(dt, t) {
       orePut(q2, 0);
       q2.wob = 0;
       earn(o[2], o[3]);
+      chal("ore");
       snd.cash();
       hud("+$" + o[2] + "  +" + o[3] + " XP   (" + o[0] + ")");
       if (tab === "ROOM") screen();
@@ -41874,6 +42054,7 @@ function grabStep() {
         const v = hvP[i].clone().multiplyScalar(1.5);
         if (v.length() > 22) v.setLength(22);
         net.send({ t: "throw", id: G1.id, v: rd(v.toArray()) });
+        chal("throw");
         snd.slap(1, H.toArray());
         buzz(1, 200, i ? "right" : "left");
         hud("YEET!");
@@ -42113,6 +42294,187 @@ function sbDraw() {
     }
   });
 }
+function clearMess() {
+  splK = 0;
+  SPLI.count = 0;
+  SPL.length = 0;
+  while (RAGS.length) RAGS.pop().a.dispose();
+  ragGrab[0] = ragGrab[1] = null;
+  for (const l of loose) l.o.removeFromParent();
+  loose.length = 0;
+}
+var ICE = Array.from({ length: 20 }, () => {
+  const m = new Mesh(new BoxGeometry(0.8, 1.05, 0.8), new MeshBasicMaterial({ color: "#a8e6ff", transparent: true, opacity: 0.38, depthWrite: false }));
+  m.visible = false;
+  scene.add(m);
+  return m;
+});
+var BAN = Array.from({ length: 30 }, () => {
+  const m = new Mesh(new TorusGeometry(0.13, 0.04, 6, 14, Math.PI * 1.15), new MeshBasicMaterial({ color: "#ffe14a" }));
+  m.visible = false;
+  scene.add(m);
+  return m;
+});
+var eatT = {};
+var thawT = {};
+function modeStep(dt, t) {
+  const e2 = myEnt();
+  let k = 0;
+  if (g.mode === "freeze" && roundOn()) for (const id in g.ents) {
+    const q2 = g.ents[id];
+    if (!q2.fz || k >= ICE.length) continue;
+    const o = id === me ? null : sm[id] || poses[id];
+    if (!o) continue;
+    const m = ICE[k++];
+    m.visible = true;
+    m.position.set(o.h[0], o.h[1] - 0.3, o.h[2]);
+    m.rotation.y = t * 0.2;
+  }
+  for (; k < ICE.length; k++) ICE[k].visible = false;
+  if (g.mode === "freeze" && g.phase === "play" && e2 && e2.st === "in" && !e2.fz && !amMon()) for (const id in g.ents) {
+    const q2 = g.ents[id], o = sm[id] || poses[id];
+    if (!q2.fz || id === me || !o || thawT[id] > t) continue;
+    for (const H of [loco.last[0], loco.last[1], loco.hw]) if (Math.hypot(H.x - o.h[0], H.y - o.h[1] + 0.25, H.z - o.h[2]) < 0.75) {
+      thawT[id] = t + 0.8;
+      net.send({ t: "thaw", id });
+      break;
+    }
+  }
+  const B = g.mode === "banana" && g.phase !== "end" ? g.bn || [] : [];
+  BAN.forEach((m, i) => {
+    const b2 = B[i];
+    m.visible = !!b2;
+    if (!b2) return;
+    m.position.set(b2[0], b2[1] + Math.sin(t * 2 + i) * 0.08, b2[2]);
+    m.rotation.set(0.3, t * 2 + i, 0);
+    m.scale.setScalar(b2[3] ? 1.6 : 1);
+    m.material.color.set(b2[3] ? "#ffa500" : "#ffe14a");
+    if (g.phase === "play" && e2 && e2.st === "in" && !(eatT[i] > t)) {
+      for (const H of [loco.last[0], loco.last[1], loco.hw]) if (H.distanceTo(m.position) < 0.5 * Math.max(1, loco.scale)) {
+        eatT[i] = t + 0.6;
+        net.send({ t: "eat", i });
+        break;
+      }
+    }
+  });
+}
+var CH = [["round", 3, "PLAY 3 ROUNDS", 150], ["win", 1, "WIN A ROUND (OR BE MVP)", 250], ["banana", 15, "GRAB 15 BANANAS", 200], ["smash", 10, "KNOCK OUT 10 MONKEYS", 200], ["arm", 5, "RIP OFF 5 ARMS", 200], ["surv", 90, "SURVIVE 1:30 IN HORROR RUN", 250], ["thaw", 3, "UNFREEZE 3 MONKEYS", 200], ["throw", 3, "THROW 3 MONKEYS", 150], ["ore", 15, "MINE 15 ORES", 150]];
+var today = () => (/* @__PURE__ */ new Date()).toLocaleDateString("en-CA");
+var chKey = "";
+function daily() {
+  const d2 = today();
+  if (sv.day === d2 && sv.ch?.day === d2) return;
+  const y = new Date(Date.now() - 864e5).toLocaleDateString("en-CA");
+  if (sv.day !== d2) {
+    sv.streak = sv.day === y ? (sv.streak | 0) + 1 : 1;
+    sv.day = d2;
+    const rw = Math.min(500, 100 + 50 * (sv.streak - 1));
+    earn(rw, Math.round(rw / 2));
+    setTimeout(() => {
+      hud("DAILY REWARD! +$" + rw + "   DAY " + sv.streak + " STREAK");
+      snd.cash();
+    }, 4e3);
+  }
+  let h = 0;
+  for (const c2 of d2) h = h * 31 + c2.charCodeAt(0) >>> 0;
+  const pick = [], pool = CH.map((c2, i) => i);
+  while (pick.length < 3) {
+    const i = h % pool.length;
+    pick.push(pool.splice(i, 1)[0]);
+    h = h * 1103515245 + 12345 >>> 0;
+  }
+  sv.ch = { day: d2, list: pick.map((i) => [i, 0, 0]), bonus: 0 };
+  needSave = true;
+  chKey = "";
+}
+function chal(type, n = 1) {
+  daily();
+  if (!sv.ch) return;
+  let any = false;
+  for (const c2 of sv.ch.list) {
+    const C2 = CH[c2[0]];
+    if (C2[0] !== type || c2[2]) continue;
+    c2[1] = Math.min(C2[1], c2[1] + n);
+    any = true;
+    if (c2[1] >= C2[1]) {
+      c2[2] = 1;
+      earn(C2[3], Math.round(C2[3] / 2));
+      snd.win();
+      buzz(1, 200);
+      hud("CHALLENGE DONE: " + C2[2] + "  +$" + C2[3]);
+    }
+  }
+  if (any) {
+    if (!sv.ch.bonus && sv.ch.list.every((c2) => c2[2])) {
+      sv.ch.bonus = 1;
+      earn(500, 250);
+      setTimeout(() => {
+        hud("ALL DAILY CHALLENGES DONE! +$500 BONUS");
+        snd.cash();
+      }, 2200);
+    }
+    needSave = true;
+  }
+}
+function chalMax(type, v) {
+  daily();
+  if (!sv.ch) return;
+  for (const c2 of sv.ch.list) {
+    const C2 = CH[c2[0]];
+    if (C2[0] === type && !c2[2] && v > c2[1]) chal(type, v - c2[1]);
+  }
+}
+var chB = new Panel(scene, [-6.93, 1.7, 2.15], [0, 0, -1], [0, 1, 0], 2.5, 1.8, 260);
+function chDraw() {
+  daily();
+  if (!sv.ch) return;
+  const k = JSON.stringify(sv.ch) + sv.streak;
+  if (k === chKey) return;
+  chKey = k;
+  chB.draw((c2, W, H) => {
+    c2.fillStyle = "#14161b";
+    c2.fillRect(0, 0, W, H);
+    c2.strokeStyle = "#e8921c";
+    c2.lineWidth = 8;
+    c2.strokeRect(6, 6, W - 12, H - 12);
+    c2.textAlign = "left";
+    c2.fillStyle = "#ffb02e";
+    c2.font = "bold 38px sans-serif";
+    c2.fillText("DAILY CHALLENGES", 30, 58, W * 0.6);
+    c2.textAlign = "right";
+    c2.fillStyle = "#ffd23c";
+    c2.font = "bold 24px sans-serif";
+    c2.fillText("DAY " + (sv.streak | 0) + " STREAK", W - 30, 56);
+    c2.textAlign = "left";
+    sv.ch.list.forEach((q2, i) => {
+      const C2 = CH[q2[0]], y = 100 + i * 104;
+      c2.fillStyle = q2[2] ? "#1d3a24" : "#1f2228";
+      rr(c2, 24, y, W - 48, 90, 14);
+      c2.fillStyle = q2[2] ? "#7dff9a" : "#fff";
+      c2.font = "bold 30px sans-serif";
+      c2.fillText((q2[2] ? "DONE!  " : "") + C2[2], 44, y + 38, W - 260);
+      c2.textAlign = "right";
+      c2.fillStyle = "#ffd23c";
+      c2.fillText("+$" + C2[3], W - 44, y + 38);
+      c2.textAlign = "left";
+      const bw = W - 88;
+      c2.fillStyle = "#0a0b0d";
+      rr(c2, 44, y + 54, bw, 22, 10);
+      c2.fillStyle = q2[2] ? "#3fcf63" : "#e8921c";
+      rr(c2, 44, y + 54, Math.max(22, bw * Math.min(1, q2[1] / C2[1])), 22, 10);
+      c2.fillStyle = "#fff";
+      c2.font = "bold 18px sans-serif";
+      c2.textAlign = "center";
+      c2.fillText(C2[0] === "surv" ? fmt(q2[1]) + " / " + fmt(C2[1]) : q2[1] + " / " + C2[1], 44 + bw / 2, y + 72);
+      c2.textAlign = "left";
+    });
+    c2.fillStyle = sv.ch.bonus ? "#7dff9a" : "#c9d0dc";
+    c2.font = "bold 26px sans-serif";
+    c2.textAlign = "center";
+    c2.fillText(sv.ch.bonus ? "ALL DONE! COME BACK TOMORROW FOR NEW ONES" : "FINISH ALL 3 FOR A +$500 BONUS!", W / 2, H - 30);
+  });
+}
+var myFz = false;
 var sbLeave = 0;
 var sbMt = 0;
 var myIt = false;
@@ -42398,6 +42760,10 @@ function interact(dt) {
   mineStep(dt);
   bossStep(dt);
   sandStep(dt);
+  safe("mode", () => {
+    modeStep(dt, performance.now() / 1e3);
+    chDraw();
+  });
   const pulling = grabStep();
   safe("rag", () => ragStep(dt));
   if (p.z > -1) for (let i = 0; i < 2; i++) {
@@ -42621,7 +42987,7 @@ function drawAll(dt, t) {
     watch.position.fromArray(mp.l).add(b2);
     watch.quaternion.copy(q2).multiply(new Quaternion().setFromEuler(new Euler(-Math.PI / 2, Math.PI / 2, 0, "YXZ")));
     watch.scale.setScalar(S2);
-    const l = Math.max(0, Math.ceil(g.mode === "horror" && g.phase === "play" ? g.el : g.left)), a2 = g.mode === "regular" ? e2?.it ? "YOU'RE IT" : "REGULAR" : g.mode === "sandbox" ? MON[mtOf(me)].name : (l / 60 | 0) + ":" + String(l % 60).padStart(2, "0"), b22 = roundOn() && e2?.st === "in" && !amMon() ? "HP " + (e2.hp ?? 100) : g.mode === "run" ? "POWER " + g.sw.reduce((x, y) => x + y, 0) + "/5" : g.mode === "be" ? alive().length + " LEFT" : g.mode === "sandbox" ? "MONKEYS " + Object.values(g.ents).filter((q3) => q3.k === "bot").length : g.mode === "infect" ? e2?.it ? "INFECTED" : alive().filter(([, q3]) => !q3.it).length + " SAFE" : "$" + sv.money;
+    const l = Math.max(0, Math.ceil(g.mode === "horror" && g.phase === "play" ? g.el : g.left)), a2 = g.mode === "regular" ? e2?.it ? "YOU'RE IT" : "REGULAR" : g.mode === "sandbox" ? MON[mtOf(me)].name : (l / 60 | 0) + ":" + String(l % 60).padStart(2, "0"), b22 = roundOn() && e2?.st === "in" && !amMon() ? "HP " + (e2.hp ?? 100) : g.mode === "run" ? "POWER " + g.sw.reduce((x, y) => x + y, 0) + "/5" : g.mode === "be" ? alive().length + " LEFT" : g.mode === "banana" ? "BANANAS " + (e2?.bn | 0) : g.mode === "freeze" ? e2?.fz ? "FROZEN!" : alive().filter(([, q3]) => !q3.fz).length + " FREE" : g.mode === "sandbox" ? "MONKEYS " + Object.values(g.ents).filter((q3) => q3.k === "bot").length : g.mode === "infect" ? e2?.it ? "INFECTED" : alive().filter(([, q3]) => !q3.it).length + " SAFE" : "$" + sv.money;
     if (a2 + b22 !== wKey) {
       wKey = a2 + b22;
       const c2 = watch.c.getContext("2d");
@@ -42810,7 +43176,9 @@ btn.onclick = async () => {
     info.textContent = "Could not start VR: " + e2.message;
   }
 };
-globalThis.__lab = { ragStep, sbDraw, tips, hvP, get sbLeave() {
+globalThis.__lab = { chDraw, chal, daily, BAN, ICE, chB, get mySv() {
+  return sv;
+}, ragStep, sbDraw, tips, hvP, get sbLeave() {
   return sbLeave;
 }, SPL, RAGS, makeRag, ragGrab, sbP, bleed, hv, dropHalves, dropArm, gotHit, errs, ft, hurt, isM, get grab() {
   return grab;
