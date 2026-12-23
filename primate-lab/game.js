@@ -40556,14 +40556,14 @@ var Panel = class {
     }
     this.d.subVectors(tip, this.c);
     const x = this.d.dot(this.R) / this.s, y = this.d.dot(this.U) / this.s, z = this.d.dot(this.N) / this.s;
-    if (z > 0.03) this.front[i] = true;
+    if (z > 0.11) this.front[i] = true;
     else if (z < -0.16 || Math.abs(x) > this.w / 2 + 0.03 || Math.abs(y) > this.h / 2 + 0.03) this.front[i] = false;
     let k = null;
-    if (this.front[i] && z < 0.03 && z > -0.16) {
-      for (const q2 of this.keys) if (Math.abs(x - q2.x) < q2.w / 2 && Math.abs(y - q2.y) < q2.h / 2) k = q2;
+    if (this.front[i] && z < 0.085 && z > -0.16) {
+      for (const q2 of this.keys) if (Math.abs(x - q2.x) < q2.w / 2 + 0.01 && Math.abs(y - q2.y) < q2.h / 2 + 0.01) k = q2;
     }
     const was = this.in[i];
-    if (z > 0.05 || !k && z > 0.03) this.in[i] = null;
+    if (z > 0.11 || !k && z > 0.085) this.in[i] = null;
     if (k && !was && this.cool <= 0) {
       this.in[i] = k;
       this.cool = 0.09;
@@ -40824,22 +40824,27 @@ function startMode(mode, by, mt) {
       g.ents[pz2].it = 1;
       say("INFECTION! " + g.ents[pz2].name + " IS INFECTED. DON'T GET TAGGED!");
     } else if (mode === "night") {
+      g.nn = nightN;
       g.door = [0, 0];
+      g.lt = [0, 0];
       g.pw = 100;
       g.dark = 0;
+      g.fox = 0;
+      g.hr = 0;
+      g.cu = 1;
+      g.outT = 1e12;
       g.mx = {};
-      g.na = {};
-      [[5, [73, 0.4, 79], 8], [15, [75, 0.4, 83], 22], [14, [77, 0.4, 86], 45], [13, [63, 0, 97], 95]].forEach(([t, p, act], k) => {
-        const id = "anim" + k;
+      g.asp = {};
+      for (const k in camBy) delete camBy[k];
+      [[5, "stage0"], [15, "stage1"], [14, "stage2"], [13, "cove"]].forEach(([t, sp2], k) => {
+        const id = "anim" + k, q2 = NSP[sp2];
         g.mx[id] = t;
-        g.na[id] = act;
         g.ents[id] = newEnt({ name: MON[t].name, k: "mon", st: "in" });
-        agents[id] = new Agent(nav, "mon", p, MON[t]);
-        agents[id].yaw = -Math.PI / 2;
-        agents[id].home = p;
+        agents[id] = new Agent(nav, "mon", [q2[0], q2[1], q2[2]], MON[t]);
+        placeA(id, sp2);
         poses[id] = agents[id].pose();
       });
-      say("NIGHT SHIFT AT BANANA PIZZA. SURVIVE UNTIL 6 AM!");
+      say("NIGHT " + g.nn + " AT BANANA PIZZA. SURVIVE UNTIL 6 AM!");
     } else if (mode === "football") {
       g.sc = [0, 0];
       g.gT = 0;
@@ -41139,85 +41144,134 @@ function botBall(id, a2, dt, on2) {
     fx({ t: "fx", k: "kick", p: rd(P2) });
   }
 }
-var DOORZ = [[49.3, 52.7], [61.3, 64.7]];
-var inDoor = (p, i) => p[0] > DOORZ[i][0] && p[0] < DOORZ[i][1] && p[2] > 62.1 && p[2] < 64.9;
-function watched(a2) {
-  const h = a2.head();
-  for (const id in g.ents) {
-    const e2 = g.ents[id], q2 = poses[id];
-    if (e2.k !== "p" || e2.st !== "in" || !q2?.hq) continue;
-    const v = [h[0] - q2.h[0], h[1] - q2.h[1], h[2] - q2.h[2]], d2 = Math.hypot(...v);
-    if (d2 > 30) continue;
-    const f = new v33(0, 0, -1).applyQuaternion(new Quaternion().fromArray(q2.hq));
-    if ((f.x * v[0] + f.y * v[1] + f.z * v[2]) / d2 < 0.78) continue;
-    if (solid.clear(q2.h, h, 0.04)) return true;
-  }
-  return false;
+var NSP = { stage0: [73, 0.4, 79, -1.57], stage1: [75, 0.4, 83, -1.57], stage2: [77, 0.4, 86, -1.57], dining1: [61, 0, 88, 3.14], dining2: [49, 0, 83, 2.6], dining3: [66, 0, 77, 3.6], kitchen: [50, 0, 97, 3.14], cove: [67.3, 0, 98.2, -1.57], whall: [48, 0, 66.6, 3.14], wdoor: [48.3, 0, 63.6, 1.57], ehall: [66, 0, 66.6, 3.14], edoor: [65.7, 0, 63.6, -1.57] };
+var SCAM = { stage0: "STAGE", stage1: "STAGE", stage2: "STAGE", dining1: "DINING", dining2: "DINING", dining3: "DINING", kitchen: "KITCHEN", cove: "COVE", whall: "WEST HALL", ehall: "EAST HALL" };
+var ROUTE = { anim0: ["stage0", "dining1", "ehall", "edoor"], anim1: ["stage1", "dining2", "whall", "wdoor"], anim2: ["stage2", "dining3", "kitchen", "ehall", "edoor"] };
+var NBASE = [[0, 3, 2, 1], [1, 5, 4, 3], [3, 8, 7, 6], [5, 11, 10, 9], [8, 15, 14, 13]];
+var nightN = 1;
+var camBy = {};
+var nLvl = (k) => Math.min(20, NBASE[Math.min(4, (g.nn || 1) - 1)][k] + Math.max(0, (g.hr | 0) - 1) * (k === 0 ? 1 : 2));
+var camSeen = (c2) => Object.values(camBy).includes(c2);
+function placeA(id, spot) {
+  const a2 = agents[id], q2 = NSP[spot];
+  if (!a2 || !q2) return;
+  a2.pos = [q2[0], q2[1], q2[2]];
+  a2.yaw = q2[3];
+  a2.path = [];
+  g.asp[id] = spot;
+  dirty = true;
 }
-function nightBot(id, a2, dt, on2) {
-  const t = 180 - g.left;
-  if (!on2 || t < (g.na[id] | 0) || g.phase !== "play") {
-    a2.move(dt, 0);
-    return;
-  }
-  {
-    const hh = a2.head();
-    for (const q2 in g.ents) {
-      const e2 = g.ents[q2], p = poses[q2];
-      if (e2.k !== "p" || e2.st !== "in" || !p) continue;
-      if (Math.hypot(hh[0] - p.h[0], hh[2] - p.h[2]) < 1 && Math.abs(hh[1] - p.h[1]) < 1.9) {
-        fx({ t: "fx", k: "scare", id: q2, mt: g.mx[id], p: rd(p.h) });
-        hitT[q2] = 0;
-        hurt(q2, 999, id, true);
-        say(e2.name + " GOT CAUGHT BY " + MON[g.mx[id]].name + "!");
-        return;
+function nightScare(id, who) {
+  const ps = Object.keys(g.ents).filter((q2) => g.ents[q2].k === "p" && g.ents[q2].st === "in");
+  const v = who && ps.includes(who) ? who : ps[R1() * ps.length | 0];
+  if (!v) return;
+  fx({ t: "fx", k: "scare", id: v, mt: g.mx[id], p: rd(poses[v]?.h || [57, 1, 63]) });
+  hitT[v] = 0;
+  hurt(v, 999, id, true);
+  say(g.ents[v].name + " GOT CAUGHT BY " + MON[g.mx[id]].name + "!");
+}
+function nightAnim(id, a2, dt) {
+  if (id === "anim3") {
+    if (g.asp.anim3 === "run" && g.phase === "play" && !g.dark) {
+      a2.seek(dt, [48.3, 0.6, 63.6], 6.8);
+      if (Math.hypot(a2.pos[0] - 48.3, a2.pos[2] - 63.6) < 0.9) {
+        if (g.door[0]) {
+          fx({ t: "fx", k: "bang", p: [51, 1.5, 63.5] });
+          setTimeout(() => fx({ t: "fx", k: "bang", p: [51, 1.5, 63.5] }), 300);
+          g.pw = Math.max(0, g.pw - 6);
+          say("SOMETHING IS BANGING ON THE DOOR!");
+        } else nightScare(id);
+        g.fox = 0;
+        placeA(id, "cove");
       }
-    }
-  }
-  if (watched(a2)) {
-    a2.move(dt, 0);
-    a2.seen = 1;
-    return;
-  }
-  a2.seen = 0;
-  const sp2 = (2.6 + t / 60 * 0.6) * (g.dark ? 1.35 : 1), prev = [...a2.pos], nw = performance.now();
-  if (a2.back > nw) {
-    a2.seek(dt, [a2.home[0], a2.home[1] + 0.6, a2.home[2]], sp2);
-  } else {
-    let b2 = null, bd = 1e9;
-    for (const q2 in g.ents) {
-      const e2 = g.ents[q2];
-      if (e2.k !== "p" || e2.st !== "in" || !poses[q2]) continue;
-      const h2 = poses[q2].h, d2 = Math.hypot(h2[0] - a2.pos[0], h2[2] - a2.pos[2]);
-      if (d2 < bd) {
-        bd = d2;
-        b2 = q2;
-      }
-    }
-    if (!b2) {
-      a2.move(dt, 0);
       return;
     }
-    const h = poses[b2].h;
-    a2.seek(dt, h, sp2);
-    const hh = a2.head();
-    if (Math.hypot(hh[0] - h[0], hh[2] - h[2]) < 1 && Math.abs(hh[1] - h[1]) < 1.9) {
-      fx({ t: "fx", k: "scare", id: b2, mt: g.mx[id], p: rd(h) });
-      hitT[b2] = 0;
-      hurt(b2, 999, id, true);
-      say(g.ents[b2]?.name + " GOT CAUGHT BY " + MON[g.mx[id]].name + "!");
+    a2.pos = [67.3 - Math.min(3, g.fox | 0) * 1.05, 0, 98.2];
+    a2.yaw = -1.57;
+    a2.move(dt, 0);
+    return;
+  }
+  const q2 = NSP[g.asp[id]];
+  if (q2) {
+    a2.pos = [q2[0], q2[1], q2[2]];
+    a2.yaw = q2[3];
+  }
+  a2.move(dt, 0);
+}
+function nightTick(dt) {
+  const nw = performance.now() / 1e3, cams = Object.values(camBy).some(Boolean) ? 1 : 0, nd = (g.door[0] | 0) + (g.door[1] | 0), nl = (g.lt[0] | 0) + (g.lt[1] | 0);
+  const cu = 1 + nd + nl + cams;
+  if (cu !== g.cu) {
+    g.cu = cu;
+    dirty = true;
+  }
+  if (!g.dark) {
+    g.pw = Math.max(0, g.pw - dt * (0.1 + 0.26 * nd + 0.14 * nl + 0.12 * cams));
+    if (g.pw <= 0) {
+      g.dark = 1;
+      g.door = [0, 0];
+      g.lt = [0, 0];
+      for (const k in camBy) camBy[k] = null;
+      g.outT = nw + 8 + R1() * 9;
+      say("THE POWER IS OUT...");
+      fx({ t: "fx", k: "powerout", p: [57, 2, 63] });
+      dirty = true;
+    }
+  } else if (nw > g.outT) {
+    g.outT = 1e12;
+    for (const q2 of Object.keys(g.ents)) if (g.ents[q2].k === "p" && g.ents[q2].st === "in") nightScare("anim0", q2);
+  }
+  const hr = Math.floor((270 - g.left) / 45);
+  if (hr !== g.hr) {
+    g.hr = hr;
+    if (hr > 0) say(hr + " AM");
+    dirty = true;
+  }
+  if (R1() < dt * 1.5) dirty = true;
+  if (!g.dark) for (const id of ["anim0", "anim1", "anim2"]) {
+    const a2 = agents[id];
+    if (!a2) continue;
+    a2.nt = (a2.nt ?? 3 + R1() * 4) - dt;
+    if (a2.nt > 0) continue;
+    a2.nt = 4.5 + R1() * 1.5;
+    const k = +id.slice(4), R = ROUTE[id], i = R.indexOf(g.asp[id]);
+    if (i < 0 || R1() * 20 >= nLvl(k)) continue;
+    const sp2 = R[i];
+    if (k === 0 && SCAM[sp2] && camSeen(SCAM[sp2])) continue;
+    if (i === R.length - 1) {
+      const di = sp2 === "wdoor" ? 0 : 1;
+      if (g.door[di]) {
+        placeA(id, R[1]);
+        fx({ t: "fx", k: "bang", p: [di ? 63 : 51, 1.5, 63.5] });
+      } else nightScare(id);
+    } else {
+      placeA(id, R[i + 1]);
+      fx({ t: "fx", k: "step", p: NSP[R[i + 1]].slice(0, 3) });
     }
   }
-  for (let i = 0; i < 2; i++) if (g.door[i] && inDoor(a2.pos, i) && !inDoor(prev, i)) {
-    a2.pos = prev;
-    a2.wt = (a2.wt || 0) + dt;
-    if (a2.wt > 4) {
-      a2.wt = 0;
-      a2.back = nw + 7e3;
-      if (R1() < 0.5) fx({ t: "fx", k: "bang", p: rd(a2.head()) });
+  const f = agents.anim3;
+  if (f && !g.dark && g.asp.anim3 !== "run") {
+    f.nt = (f.nt ?? 6) - dt;
+    if (f.nt <= 0) {
+      f.nt = 5 + R1() * 2;
+      if (!camSeen("COVE") && R1() * 20 < nLvl(3)) {
+        g.fox = (g.fox | 0) + 1;
+        dirty = true;
+        if (g.fox >= 4) {
+          g.asp.anim3 = "run";
+          fx({ t: "fx", k: "run", p: [48, 1, 69] });
+        }
+      }
     }
   }
-  if (R1() < dt * 0.7) fx({ t: "fx", k: "step", p: rd(a2.pos) });
+  if (!alive().some(([, e2]) => e2.k === "p")) endRound("THE ANIMATRONICS GOT YOU... NIGHT " + g.nn + " FAILED");
+  else if (g.left <= 0) {
+    for (const [id, e2] of alive()) if (e2.k === "p") award(id, 200 + 100 * g.nn);
+    const n = g.nn;
+    if (nightN < 5) nightN = n + 1;
+    fx({ t: "fx", k: "sixam", p: [57, 2, 63], n });
+    endRound("6 AM! YOU SURVIVED NIGHT " + n + "!" + (n < 5 ? " NEXT: NIGHT " + (n + 1) : " YOU BEAT THE WHOLE WEEK!"));
+  }
 }
 var frzImm = {};
 function freezeE(id, by) {
@@ -41310,7 +41364,7 @@ function hostStep(dt) {
       continue;
     }
     if (g.mode === "night" && isM(id)) {
-      nightBot(id, a2, dt, on2);
+      nightAnim(id, a2, dt);
       poses[id] = a2.pose();
       continue;
     }
@@ -41486,8 +41540,8 @@ function hostStep(dt) {
     g.left -= dt;
     if (g.phase === "count" && g.left <= 0) {
       g.phase = "play";
-      g.left = g.mode === "be" ? 240 : g.mode === "horror" || g.mode === "sandbox" ? 99999 : g.mode === "hide" ? 150 : g.mode === "infect" || g.mode === "freeze" ? 180 : g.mode === "banana" ? 120 : g.mode === "football" ? 240 : g.mode === "night" ? 180 : 480;
-      say(g.mode === "night" ? "12 AM. THEY ONLY MOVE WHEN NOBODY IS LOOKING... CLOSE THE DOORS, BUT WATCH YOUR POWER!" : g.mode === "football" ? "KICK OFF!" : g.mode === "freeze" ? "RUN! DON'T GET FROZEN!" : g.mode === "banana" ? "GO! GRAB THOSE BANANAS!" : g.mode === "sandbox" ? "SANDBOX! LOOK AT YOUR LEFT HAND FOR THE MENU (OR A / B / HOLD X TO LEAVE)" : g.mode === "infect" ? "GO! RUN FROM THE INFECTED!" : g.mode === "hide" ? "READY OR NOT, HERE IT COMES!" : g.mode === "horror" ? "RUN! MORE MONSTERS ARE COMING..." : "THE MONSTER IS LOOSE!");
+      g.left = g.mode === "be" ? 240 : g.mode === "horror" || g.mode === "sandbox" ? 99999 : g.mode === "hide" ? 150 : g.mode === "infect" || g.mode === "freeze" ? 180 : g.mode === "banana" ? 120 : g.mode === "football" ? 240 : g.mode === "night" ? 270 : 480;
+      say(g.mode === "night" ? "12 AM - NIGHT " + g.nn + ". WATCH THE CAMERAS, CHECK THE DOOR LIGHTS, SAVE POWER!" : g.mode === "football" ? "KICK OFF!" : g.mode === "freeze" ? "RUN! DON'T GET FROZEN!" : g.mode === "banana" ? "GO! GRAB THOSE BANANAS!" : g.mode === "sandbox" ? "SANDBOX! LOOK AT YOUR LEFT HAND FOR THE MENU (OR A / B / HOLD X TO LEAVE)" : g.mode === "infect" ? "GO! RUN FROM THE INFECTED!" : g.mode === "hide" ? "READY OR NOT, HERE IT COMES!" : g.mode === "horror" ? "RUN! MORE MONSTERS ARE COMING..." : "THE MONSTER IS LOOSE!");
     } else if (g.phase === "play" && g.mode === "horror") {
       g.el += dt;
       const n = Object.keys(g.mx).length;
@@ -41504,28 +41558,7 @@ function hostStep(dt) {
     } else if (g.phase === "play" && g.mode === "sandbox") {
       g.left = 99999;
     } else if (g.phase === "play" && g.mode === "night") {
-      const used = (0.17 + 0.55 * ((g.door[0] | 0) + (g.door[1] | 0))) * dt;
-      if (!g.dark) {
-        g.pw = Math.max(0, g.pw - used);
-        if (g.pw <= 0) {
-          g.dark = 1;
-          g.door = [0, 0];
-          say("THE POWER IS OUT...");
-          fx({ t: "fx", k: "powerout", p: [57, 2, 63] });
-        }
-      }
-      const hr = Math.floor((180 - g.left) / 30);
-      if (hr !== g.hr) {
-        g.hr = hr;
-        if (hr > 0) say(hr + " AM");
-        dirty = true;
-      }
-      if (Math.random() < dt) dirty = true;
-      if (!alive().some(([, e2]) => e2.k === "p")) endRound("THE ANIMATRONICS GOT EVERYONE...");
-      else if (g.left <= 0) {
-        for (const [id, e2] of alive()) if (e2.k === "p") award(id, 300);
-        endRound("6 AM! YOU SURVIVED THE NIGHT!");
-      }
+      nightTick(dt);
     } else if (g.phase === "play" && g.mode === "football") {
       if (g.left <= 0) {
         const w = g.sc[0] === g.sc[1] ? -1 : g.sc[0] > g.sc[1] ? 0 : 1;
@@ -41684,6 +41717,11 @@ var net = new Net({
           hurt(id, 999, from, true);
           say(e2.name + " THREW " + q2.name + "!");
         }
+      } else if (d2.t === "cam" && g.mode === "night") {
+        camBy[from] = !g.dark && typeof d2.c === "string" && ["STAGE", "DINING", "KITCHEN", "COVE", "WEST HALL", "EAST HALL"].includes(d2.c) ? d2.c : null;
+      } else if (d2.t === "light" && g.mode === "night" && g.phase === "play" && (d2.i === 0 || d2.i === 1) && !g.dark) {
+        g.lt[d2.i] = d2.on ? 1 : 0;
+        dirty = true;
       } else if (d2.t === "door" && g.mode === "night" && g.phase === "play" && (d2.i === 0 || d2.i === 1) && !g.dark) {
         const q2 = poses[from];
         if (q2 && q2.h[0] > 51 && q2.h[0] < 63 && q2.h[2] > 59 && q2.h[2] < 67.5) {
@@ -41806,7 +41844,13 @@ function playFx(d2) {
     snd.slap(1, d2.p);
     setTimeout(() => snd.slap(1, d2.p), 180);
   } else if (d2.k === "step") {
-    snd.slap(0.25, d2.p);
+    snd.slap(0.35, d2.p);
+  } else if (d2.k === "run") {
+    for (let q2 = 0; q2 < 6; q2++) setTimeout(() => snd.slap(0.8, d2.p), q2 * 160);
+    hud("YOU HEAR RUNNING IN THE WEST HALL!");
+  } else if (d2.k === "sixam") {
+    snd.win();
+    hud("6 AM! NIGHT " + d2.n + " COMPLETE!");
   } else if (d2.k === "powerout") {
     snd.bad?.();
     hud("THE POWER IS OUT...");
@@ -42146,7 +42190,8 @@ function changed() {
       }
       if (g.mode === "night") {
         tp(curMap().spawns[Math.max(0, Object.keys(g.ents).filter((i) => g.ents[i].k === "p").sort().indexOf(me)) % 8], 0);
-        setTimeout(() => hud("LOOK AT THEM TO STOP THEM MOVING. DOOR BUTTONS ARE BY THE DOORS."), 2500);
+        setTimeout(() => hud("YOU CAN'T LEAVE THE OFFICE! USE THE CAMERA BUTTONS ON THE DESK TO WATCH THEM."), 2500);
+        setTimeout(() => hud("PRESS LIGHT TO CHECK YOUR DOORS. CLOSE A DOOR IF SOMEONE IS THERE!"), 9e3);
       } else if (g.mode === "football") {
         const ids = Object.keys(g.ents).filter((i) => g.ents[i].tm === e2.tm).sort(), k = Math.max(0, ids.indexOf(me));
         tp([e2.tm ? 7 : -7, 1, 74 + k % 5 * 3], e2.tm ? Math.PI / 2 : -Math.PI / 2);
@@ -43386,15 +43431,43 @@ var shut = [0, 1].map((i) => {
   m.add(st);
   return m;
 });
-[0, 1].forEach((i) => solid.dyn.push({ t: 0, c: [i ? 63 : 51, 1.3, 63.5], h: [0.08, 1.3, 1.02], on: () => g.mode === "night" && roundOn() && !!g.door?.[i] }));
-var dBtn = [0, 1].map((i) => new Panel(scene, [i ? 61.93 : 52.07, 1.45, 65.2], i ? [0, 0, 1] : [0, 0, -1], [0, 1, 0], 0.5, 0.55, 500, { keys: [{ id: "d", x: 0, y: -0.06, w: 0.4, h: 0.3 }] }));
+[0, 1].forEach((i) => solid.dyn.push({ t: 0, c: [i ? 63 : 51, 1.3, 63.5], h: [0.08, 1.3, 1.02], on: () => g.mode === "night" && roundOn() }));
+var hallGlow = [0, 1].map((i) => {
+  const m = new Mesh(new PlaneGeometry(3.6, 3.4), new MeshBasicMaterial({ color: "#ffe6a0", transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(i ? 66 : 48, 0.03, 64.6);
+  m.visible = false;
+  scene.add(m);
+  return m;
+});
+var dBtn = [0, 1].map((i) => new Panel(scene, [i ? 61.93 : 52.07, 0.9, 65.2], i ? [0, 0, 1] : [0, 0, -1], [0, 1, 0], 0.5, 0.64, 500, { keys: [{ id: "d", x: 0, y: 0.07, w: 0.42, h: 0.2 }, { id: "l", x: 0, y: -0.19, w: 0.42, h: 0.18 }] }));
 var dKey = ["", ""];
+var ltT = [0, 0];
+var camRT = new WebGLRenderTarget(384, 216);
+var camC = new PerspectiveCamera(70, 16 / 9, 0.05, 60);
+var CAMS = { STAGE: [[64, 2.9, 81.5], [76, 1, 82.5]], DINING: [[45, 3.5, 71], [58, 0.4, 84]], KITCHEN: [[45, 3.1, 94], [52, 0.5, 98]], COVE: [[59, 2.9, 94], [67, 0.6, 98]], "WEST HALL": [[48, 2.9, 69.8], [48, 0.3, 63.2]], "EAST HALL": [[66, 2.9, 69.8], [66, 0.3, 63.2]] };
+var CAML = Object.keys(CAMS);
+var curCam = "STAGE";
+var camOn = false;
+var camF = 0;
+var camSent = "";
+var cpK = "";
+var monS = new Mesh(new PlaneGeometry(0.92, 0.54), new MeshBasicMaterial({ map: camRT.texture }));
+monS.position.set(57, 1.2, 60.88);
+monS.visible = false;
+scene.add(monS);
+var camP2 = new Panel(scene, [57, 0.62, 61.33], [1, 0, 0], [0, 1, 0], 1.9, 0.44, 400, { keys: [...CAML.map((c2, i) => ({ id: c2, x: i < 4 ? (i - 1.5) * 0.43 : (i - 4 - 1.5) * 0.43, y: i < 4 ? 0.1 : -0.11, w: 0.41, h: 0.18 })), { id: "MON", x: 0.43, y: -0.11, w: 0.84, h: 0.18 }] });
 var pwB = new Panel(scene, [57, 2.35, 60.06], [1, 0, 0], [0, 1, 0], 1.7, 0.62, 300);
 var pwK = "";
 var jA = new Avatar(scene);
 jA.g.visible = false;
 var jT = 0;
 var jMt = -1;
+function nightHide(id) {
+  if (g.mode !== "night" || !roundOn() || !g.asp) return false;
+  const sp2 = g.asp[id];
+  return sp2 === "wdoor" && !g.lt?.[0] || sp2 === "edoor" && !g.lt?.[1];
+}
 function nightDraw(dt, t) {
   const on2 = g.mode === "night" && roundOn();
   shut.forEach((m, i) => {
@@ -43402,10 +43475,13 @@ function nightDraw(dt, t) {
     const y = on2 && g.door?.[i] ? 1.3 : 3.95;
     m.position.y += (y - m.position.y) * Math.min(1, dt * 9);
   });
+  hallGlow.forEach((m, i) => m.visible = on2 && !!g.lt?.[i]);
+  const play = on2 && g.phase === "play";
   dBtn.forEach((P2, i) => {
     P2.mesh.visible = on2;
     if (!on2) return;
-    const k = (g.door?.[i] | 0) + "" + (g.dark | 0);
+    if (ltT[i] > 0 && (ltT[i] -= dt) <= 0) net.send({ t: "light", i, on: 0 });
+    const k = (g.door?.[i] | 0) + "" + (g.lt?.[i] | 0) + (g.dark | 0);
     if (k !== dKey[i]) {
       dKey[i] = k;
       P2.draw((c2, W, H) => {
@@ -43414,31 +43490,105 @@ function nightDraw(dt, t) {
         c2.fillStyle = "#fff";
         c2.textAlign = "center";
         c2.textBaseline = "middle";
-        c2.font = "bold 40px sans-serif";
-        c2.fillText(i ? "LEFT DOOR" : "RIGHT DOOR", W / 2, 42);
+        c2.font = "bold 34px sans-serif";
+        c2.fillText(i ? "LEFT DOOR" : "RIGHT DOOR", W / 2, 30);
         const cl = g.door?.[i];
         c2.fillStyle = g.dark ? "#333" : cl ? "#c8202f" : "#2f9a4a";
-        c2.beginPath();
-        c2.arc(W / 2, H / 2 + 30, 90, 0, 7);
-        c2.fill();
+        c2.fillRect(20, 62, W - 40, 104);
         c2.fillStyle = "#fff";
+        c2.font = "bold 36px sans-serif";
+        c2.fillText(g.dark ? "NO POWER" : cl ? "DOOR CLOSED" : "DOOR OPEN", W / 2, 114);
+        c2.fillStyle = g.dark ? "#333" : g.lt?.[i] ? "#ffd23c" : "#5a5f6b";
+        c2.fillRect(20, 192, W - 40, 92);
+        c2.fillStyle = g.lt?.[i] ? "#000" : "#fff";
         c2.font = "bold 34px sans-serif";
-        c2.fillText(g.dark ? "NO POWER" : cl ? "CLOSED" : "OPEN", W / 2, H / 2 + 30);
+        c2.fillText("LIGHT", W / 2, 238);
       });
     }
-    if (g.phase === "play") {
+    if (play) {
       for (const h of [0, 1]) {
-        if (P2.poke(h, tips[h], dt) === "d") {
+        const q2 = P2.poke(h, tips[h], dt);
+        if (q2 === "d") {
           net.send({ t: "door", i });
           snd.key();
           buzz(0.8, 60, h ? "right" : "left");
+        } else if (q2 === "l") {
+          const nv = g.lt?.[i] ? 0 : 1;
+          net.send({ t: "light", i, on: nv });
+          ltT[i] = nv ? 4 : 0;
+          snd.key();
+          buzz(0.5, 40, h ? "right" : "left");
         }
       }
     }
   });
+  camP2.mesh.visible = on2;
+  monS.visible = on2;
+  if (on2) {
+    const ck = curCam + camOn + (g.dark | 0);
+    if (ck !== cpK) {
+      cpK = ck;
+      camP2.draw((c2, W, H) => {
+        c2.fillStyle = "#14161b";
+        c2.fillRect(0, 0, W, H);
+        c2.textAlign = "center";
+        c2.textBaseline = "middle";
+        for (const k of camP2.keys) {
+          const x = W / 2 + (k.x - k.w / 2) * 400, y = H / 2 - (k.y + k.h / 2) * 400, w = k.w * 400, h = k.h * 400;
+          const sel = k.id === "MON" ? camOn : camOn && curCam === k.id;
+          c2.fillStyle = g.dark ? "#2a2a2a" : sel ? k.id === "MON" ? "#2f9a4a" : "#2a62b0" : "#30343d";
+          c2.fillRect(x + 3, y + 3, w - 6, h - 6);
+          c2.fillStyle = "#fff";
+          c2.font = "bold 24px sans-serif";
+          c2.fillText(k.id === "MON" ? camOn ? "CAMERAS: ON" : "CAMERAS: OFF" : k.id, x + w / 2, y + h / 2, w - 12);
+        }
+      });
+    }
+    if (play && !g.dark) for (const h of [0, 1]) {
+      const q2 = camP2.poke(h, tips[h], dt);
+      if (q2) {
+        snd.key();
+        buzz(0.4, 30, h ? "right" : "left");
+        if (q2 === "MON") camOn = !camOn;
+        else {
+          curCam = q2;
+          camOn = true;
+          camF = 99;
+        }
+      }
+    }
+    const showCam = camOn && !g.dark && g.phase !== "end";
+    if (showCam) monS.material.color.setRGB(2.1, 2.6, 2.1);
+    else monS.material.color.set("#050505");
+    if (showCam && ++camF >= 3) {
+      camF = 0;
+      const C2 = CAMS[curCam];
+      camC.position.set(...C2[0]);
+      camC.lookAt(...C2[1]);
+      const xe = ren.xr.enabled, old = ren.getRenderTarget(), fv = jA.g.visible;
+      const fd = scene.fog.density;
+      scene.fog.density = 0.012;
+      ren.xr.enabled = false;
+      jA.g.visible = false;
+      ren.setRenderTarget(camRT);
+      ren.render(scene, camC);
+      ren.setRenderTarget(old);
+      ren.xr.enabled = xe;
+      jA.g.visible = fv;
+      scene.fog.density = fd;
+    }
+    const want2 = showCam && g.phase === "play" ? curCam : null;
+    if (want2 !== camSent) {
+      camSent = want2;
+      net.send({ t: "cam", c: want2 });
+    }
+  } else if (camSent) {
+    camSent = "";
+    camOn = false;
+  }
   pwB.mesh.visible = on2;
   if (on2) {
-    const hr = Math.min(5, Math.floor((180 - g.left) / 30)), k = hr + "|" + Math.ceil(g.pw) + "|" + g.door + "|" + g.dark;
+    const hr = Math.min(5, Math.floor((270 - g.left) / 45)), k = hr + "|" + Math.ceil(g.pw) + "|" + g.cu + "|" + g.dark + "|" + g.nn;
     if (k !== pwK) {
       pwK = k;
       pwB.draw((c2, W, H) => {
@@ -43448,34 +43598,39 @@ function nightDraw(dt, t) {
         c2.lineWidth = 4;
         c2.strokeRect(2, 2, W - 4, H - 4);
         c2.textBaseline = "middle";
-        c2.font = "bold 44px monospace";
+        c2.font = "bold 40px monospace";
         c2.textAlign = "left";
         c2.fillStyle = "#7dff9a";
-        c2.fillText((hr ? hr : 12) + " AM", 20, 42);
-        c2.textAlign = "right";
-        c2.fillStyle = g.pw < 25 ? "#ff5050" : "#7dff9a";
-        c2.fillText(Math.ceil(g.pw) + "%", W - 20, 42);
+        c2.fillText((hr ? hr : 12) + " AM", 20, 40);
         c2.font = "bold 22px monospace";
         c2.fillStyle = "#9fbca6";
-        c2.fillText("POWER", W - 20 - c2.measureText("100%").width * 2.1, 44);
+        c2.fillText("NIGHT " + (g.nn || 1), 20, 82);
+        c2.textAlign = "right";
+        c2.font = "bold 40px monospace";
+        c2.fillStyle = g.pw < 25 ? "#ff5050" : "#7dff9a";
+        c2.fillText(Math.ceil(g.pw) + "%", W - 20, 40);
+        c2.font = "bold 20px monospace";
+        c2.fillStyle = "#9fbca6";
+        c2.fillText("POWER LEFT", W - 20, 82);
         c2.textAlign = "left";
         c2.fillStyle = "#7dff9a";
-        c2.fillText("USAGE", 20, 104);
-        const u = 1 + (g.door?.[0] | 0) + (g.door?.[1] | 0);
-        for (let q2 = 0; q2 < 3; q2++) {
-          c2.fillStyle = q2 < u ? q2 < 1 ? "#3fcf63" : q2 < 2 ? "#e8c22b" : "#ff5050" : "#123";
-          c2.fillRect(120 + q2 * 44, 88, 34, 34);
+        c2.font = "bold 22px monospace";
+        c2.fillText("USAGE", 20, 124);
+        const u = g.cu || 1;
+        for (let q2 = 0; q2 < 5; q2++) {
+          c2.fillStyle = q2 < u ? q2 < 2 ? "#3fcf63" : q2 < 3 ? "#e8c22b" : "#ff5050" : "#123";
+          c2.fillRect(120 + q2 * 40, 108, 30, 32);
         }
         c2.fillStyle = "#9fbca6";
-        c2.font = "18px monospace";
+        c2.font = "17px monospace";
         c2.textAlign = "center";
-        c2.fillText(g.dark ? "NO POWER... HIDE!" : "CLOSED DOORS USE MORE POWER", W / 2, 158);
+        c2.fillText(g.dark ? "NO POWER... HIDE!" : "DOORS, LIGHTS AND CAMERAS USE POWER", W / 2, 164);
       });
     }
   }
   const dark = on2 && g.dark;
   scene.fog.color.set(dark ? "#000" : "#080a10");
-  scene.fog.density = dark ? 0.42 : on2 ? 0.045 : 0.014;
+  scene.fog.density = dark ? 0.42 : on2 ? 0.04 : 0.014;
   if (jT > 0) {
     jT -= dt;
     const f = new v33(0, 0, -1).applyQuaternion(camQ), hp = camP.clone().addScaledVector(f, 0.48 + Math.sin(t * 40) * 0.01);
@@ -44219,9 +44374,13 @@ function drawAll(dt, t) {
     if (ragT[id] > performance.now()) continue;
     const s = sm[id] = agents[id] ? p : sample(id) || p;
     const a2 = avs[id] || (avs[id] = new Avatar(scene)), mon2 = isM(id), mt = mtOf(id);
-    const far = camP.distanceTo(new v33(...s.h)) > 30;
+    const far = camP.distanceTo(new v33(...s.h)) > 34;
     a2.g.visible = !far;
     if (far) continue;
+    if (nightHide(id)) {
+      a2.g.visible = false;
+      continue;
+    }
     for (const q2 of [0, 1]) {
       const G0 = grab[q2];
       if (G0 && G0.id === id) {
@@ -44301,7 +44460,7 @@ function drawAll(dt, t) {
     watch.position.fromArray(mp.l).add(b2);
     watch.quaternion.copy(q2).multiply(new Quaternion().setFromEuler(new Euler(-Math.PI / 2, Math.PI / 2, 0, "YXZ")));
     watch.scale.setScalar(S2);
-    const l = Math.max(0, Math.ceil(g.mode === "horror" && g.phase === "play" ? g.el : g.left)), a2 = g.mode === "regular" ? e2?.it ? "YOU'RE IT" : "REGULAR" : g.mode === "sandbox" ? MON[mtOf(me)].name : (l / 60 | 0) + ":" + String(l % 60).padStart(2, "0"), b22 = roundOn() && e2?.st === "in" && !amMon() ? "HP " + (e2.hp ?? 100) : g.mode === "run" ? "POWER " + g.sw.reduce((x, y) => x + y, 0) + "/5" : g.mode === "be" ? alive().length + " LEFT" : g.mode === "night" ? (Math.min(5, Math.floor((180 - g.left) / 30)) || 12) + " AM  " + Math.ceil(g.pw) + "%" : g.mode === "football" ? "RED " + (g.sc?.[0] | 0) + " - " + (g.sc?.[1] | 0) + " BLUE" : g.mode === "banana" ? "BANANAS " + (e2?.bn | 0) : g.mode === "freeze" ? e2?.fz ? "FROZEN!" : alive().filter(([, q3]) => !q3.fz).length + " FREE" : g.mode === "sandbox" ? "MONKEYS " + Object.values(g.ents).filter((q3) => q3.k === "bot").length : g.mode === "infect" ? e2?.it ? "INFECTED" : alive().filter(([, q3]) => !q3.it).length + " SAFE" : "$" + sv.money;
+    const l = Math.max(0, Math.ceil(g.mode === "horror" && g.phase === "play" ? g.el : g.left)), a2 = g.mode === "regular" ? e2?.it ? "YOU'RE IT" : "REGULAR" : g.mode === "sandbox" ? MON[mtOf(me)].name : (l / 60 | 0) + ":" + String(l % 60).padStart(2, "0"), b22 = roundOn() && e2?.st === "in" && !amMon() ? "HP " + (e2.hp ?? 100) : g.mode === "run" ? "POWER " + g.sw.reduce((x, y) => x + y, 0) + "/5" : g.mode === "be" ? alive().length + " LEFT" : g.mode === "night" ? (Math.min(5, Math.floor((270 - g.left) / 45)) || 12) + " AM  " + Math.ceil(g.pw) + "%" : g.mode === "football" ? "RED " + (g.sc?.[0] | 0) + " - " + (g.sc?.[1] | 0) + " BLUE" : g.mode === "banana" ? "BANANAS " + (e2?.bn | 0) : g.mode === "freeze" ? e2?.fz ? "FROZEN!" : alive().filter(([, q3]) => !q3.fz).length + " FREE" : g.mode === "sandbox" ? "MONKEYS " + Object.values(g.ents).filter((q3) => q3.k === "bot").length : g.mode === "infect" ? e2?.it ? "INFECTED" : alive().filter(([, q3]) => !q3.it).length + " SAFE" : "$" + sv.money;
     if (a2 + b22 !== wKey) {
       wKey = a2 + b22;
       const c2 = watch.c.getContext("2d");
@@ -44490,7 +44649,17 @@ btn.onclick = async () => {
     info.textContent = "Could not start VR: " + e2.message;
   }
 };
-globalThis.__lab = { nightDraw, jA, jumpscare, watched, dBtn, shut, pwB, menuDraw, scoreDraw, ball, BALL, sbd, chDraw, chal, daily, BAN, ICE, chB, get mySv() {
+globalThis.__lab = { setCam: (c2) => {
+  curCam = c2;
+  camOn = true;
+  camF = 99;
+}, get camBy() {
+  return camBy;
+}, NSP, camP2, monS, camRT, hallGlow, get nightN() {
+  return nightN;
+}, set nightN(v) {
+  nightN = v;
+}, nightHide, nightDraw, jA, jumpscare, dBtn, shut, pwB, menuDraw, scoreDraw, ball, BALL, sbd, chDraw, chal, daily, BAN, ICE, chB, get mySv() {
   return sv;
 }, ragStep, sbDraw, tips, hvP, get sbLeave() {
   return sbLeave;
