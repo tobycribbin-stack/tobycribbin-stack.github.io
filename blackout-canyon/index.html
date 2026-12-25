@@ -1172,4 +1172,6 @@ lookAll(); menu(); goTo(saved.done?lab:yard); banner='';
 document.fonts?.load?.('40px "Lilita One"').then(()=>{levels.forEach(l=>l.boards.forEach(b=>b.paint()));Hud.last=''}).catch(()=>{});
 renderer.setAnimationLoop(tick);
 self.blackout={THREE,V,P,M,Net,U,MODES,actors,mine,me,twin,beast,input,key,saved,levels,yard,lab,get NAV(){return NAV},get LINK(){return LINK},NW,NH,get CELLSPOTS(){return CELLSPOTS},get SPOTSNAV(){return SPOTSNAV},LOBBYNAV,get GENNAV(){return GENNAV},get GEN(){return GEN},get NOW(){return NOW},ARENAS,toArena,STOCK,lanterns,bellG,renderer,camera,rig,scene,Hud,field,snapNav,cellPos,sees,zone,step,place,turn,flatInput,sim,tick,tutorial,lobby,drawAll,ambience,goTo,startRound,setBots,pokePanels,pointPanels,pressAt,Avatar,event,happen,hunt,get L(){return L},setL:l=>L=l,setPlaying:v=>playing=v,setPitch:v=>pitch=v,setClock:v=>clock=v,get clock(){return clock}};
+// on your own website, always fetch the newest version of the game, and keep a copy for when the internet drops
+if(self===top&&/\/blackout-canyon\//.test(location.pathname))navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
