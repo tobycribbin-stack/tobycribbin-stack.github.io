@@ -62,6 +62,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const MY_MONKEY_FILE = '';
 const BOTS = 17;       // bots in every lobby (also the most you can have)
 const ROUND = { explore: 20, monster: 300, run: 240, tag: 120, end: 7, warm: 25 };   // seconds. warm = how long the generator needs between power cells
+const ARM = { back: 20, reach: .5, botChance: .4 };   // popped arms: seconds until a new one grows, how close the monster must grab, how often a bot monster takes an arm first
 const LEVELS = [['Easy',.82],['Normal',1],['Hard',1.17]];                   // how fast and sharp the bots are
 const MOVE = {
   gravity: 9.8,
@@ -873,6 +874,8 @@ const shadowGeo=(()=>{const n=20,p=[0,0,0],c=[0,0,0,.5],ix=[];for(let i=0;i<n;i+
 const Rh=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-Math.PI/2);  // hand direction in the sculpt's rest pose
 const REST_BONES=(()=>{const q=new THREE.Quaternion(),one=V(1,1,1),hand=new THREE.Matrix4().compose(V(0,-.8,0),Rh,one),off=(y,z)=>hand.clone().multiply(new THREE.Matrix4().makeTranslation(0,y,z));
   return [new THREE.Matrix4(),new THREE.Matrix4().compose(V(0,-.37,0),q,one),hand,off(.004,-.034),off(.001,-.07)].map(m=>m.invert())})();
+/* a sticking plaster for a shoulder that is missing its arm */
+const PLASTER=meltdown((()=>{const g=new THREE.Group();for(const r of [.75,-.75])g.add(rot(put(low(Bx(.016,.15,.05),'#f3c9a0'),0,0,0),r,0,0));g.add(put(low(Bx(.02,.045,.045),'#fff4e4'),.001,0,0));return g})());
 const defSkin=()=>({fur:saved.fur,hat:saved.hat,face:saved.face,neck:saved.neck,back:saved.back,mon:saved.mon});
 let ownModel=null;
 class Avatar{
@@ -881,13 +884,14 @@ class Avatar{
     this.headM=new THREE.Mesh(GEO.ape.head,this.mat); this.bodyM=new THREE.Mesh(GEO.ape.body,this.mat); this.eyes=new THREE.Mesh(EYES.ape,eyeMat); this.lids=new THREE.Mesh(LIDS,lidMat); this.lids.position.set(0,.013,-.1); this.head.add(this.headM,this.eyes,this.lids); this.body.add(this.bodyM);
     this.wear={}; for(const [s,p,at] of [['hat',this.head,[0,.088,.035]],['face',this.head,[0,.013,-.115]],['neck',this.body,[0,0,0]],['back',this.body,[0,0,0]]]){ const m=new THREE.Mesh(wearGeo('hat',0),this.mat); m.position.set(...at); if(s==='hat')m.rotation.x=.12; m.visible=false; p.add(m); this.wear[s]=m }
     this.arms=[0,1].map(i=>{ const m=new THREE.SkinnedMesh(GEO.ape.arm[i],this.mat),bones=REST_BONES.map(()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;m.add(b);return b}); m.bind(new THREE.Skeleton(bones,REST_BONES),new THREE.Matrix4()); this.root.add(m); return {m,bones} });
-    this.shadow=new THREE.Mesh(shadowGeo,shadowMat); this.root.add(this.head,this.body,...this.hands,this.shadow); this.root.traverse(o=>o.frustumCulled=false); scene.add(this.root); this.set(this.skin,'ape') }
+    this.plaster=new THREE.Mesh(PLASTER,new THREE.MeshLambertMaterial({vertexColors:true})); this.plaster.visible=false; this.body.add(this.plaster); this.shadow=new THREE.Mesh(shadowGeo,shadowMat); this.root.add(this.head,this.body,...this.hands,this.shadow); this.root.traverse(o=>o.frustumCulled=false); scene.add(this.root); this.set(this.skin,'ape') }
   set(skin,kind,far){ const s=this.skin,same=['fur','hat','face','neck','back','mon'].every(k=>s[k]===skin[k])&&this.kind===kind&&this.far===(far|0); if(same)return; this.skin={...skin}; this.kind=kind; this.far=far|0;
     const mon=kind==='mon',key=mon?'mon'+skin.mon:'ape',G=GEO[!mon&&far?(far>1?'apeB':'apeL'):key],ape=!mon||skin.mon===3; this.S=mon?MON.size:1; this.ape=ape;
     this.headM.geometry=G.head;this.bodyM.geometry=G.body;this.arms.forEach((a,i)=>a.m.geometry=G.arm[i]); this.eyes.geometry=EYES[key]; this.eyes.material=mon?monEyeMat:eyeMat; this.lids.visible=!mon&&!(far>0); this.eyes.visible=!(far>1)||mon;
     for(const k of ['hat','face','neck','back']){ this.wear[k].visible=!mon&&skin[k]>0&&(k==='hat'||k==='back'||!(far>1)); if(skin[k]>0)this.wear[k].geometry=wearGeo(k,skin[k]) }
     this.mat.userData.furColour.value.set(mon?MONS[skin.mon][1]:FURS[skin.fur][1]); this.mat.userData.hairy.value=ape?1:0;
     this.head.scale.setScalar(this.S); this.head.visible=!this.own; if(this.custom)this.custom.forEach(c=>c.visible=!mon), !mon&&(this.headM.visible=!this.customHead,this.bodyM.visible=!this.customBody);if(mon)this.headM.visible=this.bodyM.visible=true }
+  lose(side){ if(this.lost===side)return; this.lost=side; this.arms.forEach((a,i)=>a.m.visible=side!==i+1); this.plaster.visible=side>0; if(side)this.plaster.position.set(side===2?.262:-.262,-.19,.055) }
   ghost(v){ if(this.isGhost===v)return; this.isGhost=v; for(const m of [this.mat]){m.transparent=v;m.opacity=v?.32:1;m.depthWrite=!v;m.needsUpdate=true} this.shadow.visible=!v }
   glow(c){ this.mat.userData.glow.value.set(c||'#000000') }
   /* SLOT FOR YOUR OWN MODEL: swaps each named part, or uses the whole thing as a body if the parts have no names */
@@ -897,7 +901,7 @@ class Avatar{
     if(!parts.some(p=>p[1])){ const b=new THREE.Box3().setFromObject(s),z=b.getSize(V()).y||1,c=b.getCenter(V()),w=new THREE.Group(); w.add(s); s.position.sub(c); w.scale.setScalar(.75/z); w.position.y=-.2; if(!this.own){this.body.add(w);this.custom.push(w)} this.customHead=this.customBody=true }
     else parts.forEach(([slot,part],i)=>{ if(!part)return; const w=part.getWorldScale(V()); part.removeFromParent(); part.position.set(0,0,0); part.scale.copy(w); slot.add(part); this.custom.push(part); if(i===0){this.customHead=true;this.eyes.visible=this.lids.visible=false} if(i===1)this.customBody=true; if(i>1)this.arms[i-2].noHand=true });
     this.root.traverse(o=>o.frustumCulled=false); this.kind=''; this.set(this.skin,'ape'); return parts.some(p=>p[1]) }
-  pose(p,dt=1/72){ // p: head, headQ, yaw, hand[2], handQ[2], arm, curl[2]
+  pose(p,dt=1/72){ this.lose(p.lost|0); // p: head, headQ, yaw, hand[2], handQ[2], arm, curl[2]
     const S=this.S; this.head.position.copy(p.head); this.head.quaternion.copy(p.headQ); this.body.position.copy(p.head); this.body.quaternion.setFromAxisAngle(Y,p.yaw);
     if(this.own)this.body.position.add(V(0,-.01,.1*S).applyQuaternion(this.body.quaternion));
     const t=performance.now()/1000,br=1+.012*Math.sin(t*1.9); this.body.scale.set(br*S,S*(this.kind==='mon'&&this.ape?1.78:1),br*S); this.shadow.position.set(p.head.x,p.floor??p.head.y-.5*S,p.head.z); this.shadow.scale.setScalar(.33*S);
@@ -951,7 +955,7 @@ function step(dt){
   P.dashT=Math.max(0,(P.dashT||0)-dt); P.dashWait=Math.max(0,(P.dashWait||0)-dt); const go=P.dashT>0?P.dashDir:P.walk; if(P.dashT>0)P.hands.forEach(h=>{h.touch=h.hold=false;h.cool=.05});
   if(go){ P.vel.x+=(go.x-P.vel.x)*Math.min(1,14*dt); P.vel.z+=(go.z-P.vel.z)*Math.min(1,14*dt) }
   // 1. hands reach out
-  hs.forEach((h,i)=>{ aim(i); h.cool-=dt; h.speed=h.prevT.distanceTo(input.hand[i])/dt; h.prevT.copy(input.hand[i]);
+  hs.forEach((h,i)=>{ if(armGone(h,i))return; aim(i); h.cool-=dt; h.speed=h.prevT.distanceTo(input.hand[i])/dt; h.prevT.copy(input.hand[i]);
     const g=input.grip[i];
     if(h.hold&&!g){h.hold=false;h.touch=false;h.cool=.12}
     if(h.touch&&!h.hold&&_d.copy(h.T).sub(h.p).dot(h.n)>M.letGo)h.touch=false;
@@ -969,7 +973,7 @@ function step(dt){
   P.R.add(P.head).sub(want); P.grounded=floor;
   if(floor&&!planted.length&&!go){const f=Math.exp(-(isMon()?MON.glide:9)*dt);P.vel.x*=f;P.vel.z*=f}
   // 4. hands settle after the body moved
-  hs.forEach((h,i)=>{ aim(i); if(h.touch){ if(h.p.distanceTo(h.T)>.55*armScale()&&!h.hold){h.touch=false;h.cool=.1;h.p.copy(P.head);reach(h,dt)} } else {const s=h.T.distanceTo(h.p)/dt; if(reach(h,dt))touched(h,i,s)} });
+  hs.forEach((h,i)=>{ if(armGone(h,i))return; aim(i); if(h.touch){ if(h.p.distanceTo(h.T)>.55*armScale()&&!h.hold){h.touch=false;h.cool=.1;h.p.copy(P.head);reach(h,dt)} } else {const s=h.T.distanceTo(h.p)/dt; if(reach(h,dt))touched(h,i,s)} });
   // 5. hand speed becomes jump speed
   const now=hs.some(h=>h.touch), v=P.R.clone().sub(before).divideScalar(dt);
   if(now){ if(!was)P.hist.length=0; else{P.hist.push(v); while(P.hist.length>Math.max(3,Math.round(.07/dt)))P.hist.shift()}
@@ -990,6 +994,8 @@ for(const v of [forest,canyon,halls,city,mines,play])v.inside=p=>p.y>-.3&&p.y<v.
 function respawn(){ if(L===city&&M.phase==='lobby')return place(V(26,.7,7),Math.PI); if(L.spawn&&M.phase==='lobby'||L===yard)return place(...L.spawn); const x=clamp(P.head.x,3,49),z=clamp(P.head.z,3,63); let best=SPOTSNAV[0],bd=1e9; for(const c of SPOTSNAV){const d=Math.hypot(c%NW+.5-x,Math.floor(c/NW)+.5-z);if(d<bd){bd=d;best=c}} place(cellPos(best).setY(isMon()?1.35:.7),P.yaw) }
 /* the monster's charge: a short burst in the direction you look */
 function charge(){ if(!isMon()||P.dashWait>0||M.phase!=='hunt')return false; const f=V(0,0,-1).applyQuaternion(input.headQ).applyAxisAngle(Y,P.yaw).setY(0); if(f.length()<.05)return false; P.dashDir=f.normalize().multiplyScalar(MON.charge); P.dashT=MON.chargeTime; P.dashWait=MON.chargeWait; P.vel.y=Math.max(P.vel.y,1.2); growl(null,.6); buzz(0,.8,120);buzz(1,.8,120); return true }
+/* a hand that has been popped off can't push, climb or press */
+const armGone=(h,i)=>{ if(mine.lost!==i+1)return false; h.touch=h.hold=false;h.cool=.15;h.p.copy(P.head).y-=.25;h.prevT.copy(input.hand[i]); return true };
 
 /* ============================ ROUTE FINDING: bots know every walkable square metre ============================ */
 const LABCELLS=[[4.4,.95,4.7],[8.7,.95,2.6],[35.4,.9,4.6],[45.4,.9,7.8],[48.6,.35,9],[3.2,.35,26.6],[9,.35,19.4],[20.6,.85,21.8],[15.7,.85,24],[44.3,.35,26.5],[49,.35,19],[22.5,.35,33],[17.3,.35,35.4],[14.8,.35,9.2],[29.2,.35,2.9],[7,.35,33.6]];
@@ -1068,6 +1074,7 @@ function brain(b,t){ const s=b.sim,sk=LEVELS[saved.level][1],here=snapNav(s.p.x,
     if(scared){ if(s.state!=='flee'||t>s.replan||field(s.goal,false)[here]<8){ s.replan=t+.9; const FB=field(here,false); let g=here,gs=-1e9; for(let i=0;i<70;i++){ const c=pick(SPOTSNAV),me_=FB[c]/5,it=FF[c]/5; if(me_>24||me_<3)continue; if(it<me_+.6&&it<60)continue; let v=Math.min(it,34)-me_*.75+Math.random()*2; if(NAV[c]===2)v+=1.5; const p=cellPos(c).setY(.5); if(!sees(foe.head,p))v+=4; let ex=0;for(let k=0;k<8;k++)ex+=LINK[c]>>k&1; if(ex<4)v-=3; if(v>gs){gs=v;g=c} } if(g===here){ let bd=-1; for(let k=0;k<8;k++)if(LINK[here]>>k&1){const n=here+STEP8[k][0]+STEP8[k][1]*NW;if(FF[n]<65535&&FF[n]>bd){bd=FF[n];g=n}} } s.goal=g } s.state='flee'; s.want=(d<7?3.75:3.4)*(.92+.08*sk); return }
     s.quiet=d<20 }
   if(b.role==='r'){ s.state='roam'; s.want=foe&&foe.head.distanceTo(eye)<9?2.6:1.6; if(s.goal<0||field(s.goal,false)[here]<8||s.wait>9){s.goal=pick(SPOTSNAV);s.wait=0} return }
+  if(b.lost){ const q=Pops.list.find(p=>p.id===b.id); if(q&&!q.held){ s.goal=snapNav(q.g.position.x,q.g.position.z); s.state='arm'; s.want=3; if(field(s.goal,false)[here]<60000)return } }
   const mineCell=M.cells.find(c=>c.by===b.id); s.want=s.quiet?1.7:2.2;
   if(mineCell&&M.lock>4){ if(s.state!=='wait'||s.goal<0||field(s.goal,false)[here]<8||s.wait>10){ s.wait=0; const G_=field(GENNAV,false); for(let i=0;i<30;i++){s.goal=pick(SPOTSNAV);if(G_[s.goal]>35&&G_[s.goal]<95)break} } s.state='wait'; s.want=1.8; return }
   if(mineCell){ s.state='carry'; s.goal=GENNAV; s.want=s.quiet?2.3:2.8; return }
@@ -1117,7 +1124,7 @@ function startRound(){ if(!hosting()||(M.phase!=='lobby'))return; const mode=MOD
   if(mode==='run'&&!actors.some(a=>a.hunter)){ const b=new Actor(nextBot++,{bot:true,hunter:true,name:[rnd(16),rnd(16)],skin:{...defSkin(),mon:saved.mon}}); b.sim=newSim(cellPos(GENNAV)) }
   { let m=saved.map-1; if(m<0)do m=rnd(ARENAS.length);while(m===lastMap); M.map=lastMap=m; toArena(m,true); actors.forEach(a=>{if(a.loc>0)a.loc=1}) }
   M.round++; M.warm=ROUND.warm; M.placed=0; M.winner=''; M.it=-1; M.cells=[]; lab.shut(NOW===0); fieldCache.clear();
-  const list=actors.filter(a=>a.loc===1&&!a.hunter); list.sort(()=>Math.random()-.5).forEach((a,i)=>{ a.role=mode==='tag'?'r':'s'; a.itTime=0; a.spawn=i; if(a.sim){ const p=spawnAt(i); a.sim=newSim(p) } });
+  const list=actors.filter(a=>a.loc===1&&!a.hunter); list.sort(()=>Math.random()-.5).forEach((a,i)=>{ a.role=mode==='tag'?'r':'s'; a.itTime=0; a.lost=0; a.popped=0; a.spawn=i; if(a.sim){ const p=spawnAt(i); a.sim=newSim(p) } });
   actors.filter(a=>a.hunter).forEach(a=>{a.role='h';a.sim=newSim(cellPos(GENNAV));a.hidden=true});
   if(mode==='tag'){ M.phase='explore'; M.t=6 } else { M.phase='explore'; M.t=ROUND.explore; const pool=CELLSPOTS.map((p,i)=>({p,i})).sort(()=>Math.random()-.5),got=[]; for(const c of pool)if(got.length<3&&got.every(g=>Math.hypot(g.p[0]-c.p[0],g.p[2]-c.p[2])>11))got.push(c); while(got.length<3)got.push(pool.find(c=>!got.includes(c))); M.cells=got.map(c=>({p:c.p.slice(),by:-1,done:false})) }
   M.warm=ROUND.warm+Math.max(0,list.length-6)*3.3; mySpawn(); Net.info(); event({t:'start'}) }
@@ -1128,9 +1135,9 @@ function hunt(){ const mode=MODES[M.mode].id; M.phase='hunt'; M.t=ROUND[mode]; M
   if(mode==='tag'){ const m=pick(actors.filter(a=>a.role==='r')); m.role='i'; M.it=m.id; m.stunT=clock+1.5; if(m.sim)m.sim.stun=clock+1.5 }
   Net.info(); event({t:'power',mode:M.mode}) }
 function finish(winner){ if(M.phase!=='hunt')return; M.phase='end'; M.t=ROUND.end; M.winner=winner; event({t:'end',w:winner,it:M.it}) }
-function backToLobby(){ M.phase='lobby'; M.map=0; toArena(0,true); M.cells=[]; M.placed=0; lab.shut(false); fieldCache.clear(); actors.filter(a=>a.hunter).forEach(a=>a.gone()); for(const a of actors){ a.role='l'; if(a.sim){ a.loc=Math.random()<.33?2:1; a.sim=newSim(cellPos(pick(a.loc===2?ARENAS[CITY_].spots:LOBBYNAV))) } } setBots(saved.bots); Net.info(); event({t:'lobby'}) }
+function backToLobby(){ M.phase='lobby'; M.map=0; toArena(0,true); M.cells=[]; M.placed=0; lab.shut(false); fieldCache.clear(); actors.filter(a=>a.hunter).forEach(a=>a.gone()); Pops.clear(); for(const a of actors){ a.role='l'; a.lost=0; if(a.sim){ a.loc=Math.random()<.33?2:1; a.sim=newSim(cellPos(pick(a.loc===2?ARENAS[CITY_].spots:LOBBYNAV))) } } setBots(saved.bots); Net.info(); event({t:'lobby'}) }
 let clock=0;
-function caught(v,m){ v.role='g'; const c=M.cells.find(c=>c.by===v.id); if(c){c.by=-1;c.known=true;c.p=[v.head.x,.35,v.head.z]} if(v.sim){v.sim.goal=-1;v.sim.state='roam'} if(m.sim){m.sim.stun=clock+(actors.length>12?2:4.5);m.sim.state='roam';m.sim.goal=-1} m.bite=clock+.8; event({t:'caught',v:v.id,m:m.id,p:v.head.toArray(),f:v.head.y-(v.sim?.51:.51)}); Net.info(); if(!actors.some(a=>a.role==='s'))finish('monster') }
+function caught(v,m){ if(v.lost)fixArm(v); v.role='g'; const c=M.cells.find(c=>c.by===v.id); if(c){c.by=-1;c.known=true;c.p=[v.head.x,.35,v.head.z]} if(v.sim){v.sim.goal=-1;v.sim.state='roam'} if(m.sim){m.sim.stun=clock+(actors.length>12?2:4.5);m.sim.state='roam';m.sim.goal=-1} m.bite=clock+.8; event({t:'caught',v:v.id,m:m.id,p:v.head.toArray(),f:v.head.y-(v.sim?.51:.51)}); Net.info(); if(!actors.some(a=>a.role==='s'))finish('monster') }
 function rules(dt){ clock+=dt; if(M.phase==='lobby')return; M.t-=dt; const mode=MODES[M.mode].id;
   if(M.phase==='explore'){ if(M.t<=0)hunt(); return } if(M.phase==='end'){ if(M.t<=0)backToLobby(); return }
   if(mode==='tag'){ const it=byId(M.it); if(!it||it.loc!==1){ const c=actors.filter(a=>a.role==='r'); if(!c.length)return backToLobby(); const n=pick(c); n.role='i';M.it=n.id;Net.info();return }
@@ -1141,12 +1148,31 @@ function rules(dt){ clock+=dt; if(M.phase==='lobby')return; M.t-=dt; const mode=
   // cells: touch one to carry it, bring it to the generator
   for(const c of M.cells){ if(c.done)continue; if(c.by>=0){ const a=byId(c.by); if(!a||a.role!=='s'){c.by=-1;if(a)c.p=[a.head.x,.35,a.head.z];continue} c.p=[a.head.x,a.head.y-.2,a.head.z]; if(!M.lock&&Math.hypot(a.head.x-GEN.x,a.head.z-GEN.z)<2.6&&(a.sim||a.hand.some(h=>Math.abs(h.x-GEN.x)<2.3&&Math.abs(h.z-GEN.z+1.3)<1.7)||a.head.distanceTo(GEN)<1.9)){ c.done=true;c.by=-1;M.placed++;M.lock=M.warm;event({t:'cell',w:Math.round(M.warm),n:M.placed,p:GEN.toArray(),v:a.id}); if(M.placed>=3){finish('survivors');return} } }
     else { const at=_c.set(...c.p); for(const a of actors)if(a.role==='s'&&a.loc===1&&!M.cells.some(k=>k.by===a.id)&&(a.hand.some(h=>h.distanceTo(at)<.32)||(a.sim?Math.hypot(a.head.x-at.x,a.head.z-at.z)<1.6:a.head.distanceTo(at)<.5))){ c.by=a.id;event({t:'pick',v:a.id,p:c.p.slice()});break } } }
+  // arms: one at a time, back after a while or as soon as the owner touches it
+  for(const a of actors)if(a.lost&&(clock>a.lostT||Pops.near(a)))fixArm(a);
+  if(!m.sim&&!(m.armWait>clock)&&!(m.bite>clock))for(const a of actors){ if(a.role!=='s'||a.loc!==1||a.lost)continue; const i=m.hand.findIndex((h,i)=>m.curl[i]>.95&&a.hand.some((q,k)=>nearArm(a,k,h)<ARM.reach)); if(i<0)continue; const k=nearArm(a,0,m.hand[i])<nearArm(a,1,m.hand[i])?0:1; popArm(a,m,k,i); break }
   if(!(m.bite>clock))for(const a of actors){ if(a.role!=='s'||a.loc!==1)continue; const flat=Math.hypot(m.head.x-a.head.x,m.head.z-a.head.z); let got;
     if(m.sim){ const dy=a.head.y-(m.sim.y+1.2); if(flat<2&&m.sim.state==='chase')m.sim.reach=clock+.3; got=flat<(NAV[cellAt(a.head.x,a.head.z)]===2?.6:1.02)&&dy<.95&&dy>-1.5&&(a.sim||clock-(m.sim.near||0)>.18)&&sees(m.head,a.head); if(!a.sim&&flat>1.02&&m.sim.target===a)m.sim.near=clock }
-    else { const chest=_d.copy(a.head).setY(a.head.y-.27); got=m.hand.some(h=>h.distanceTo(a.head)<.38||h.distanceTo(chest)<.4)||(flat<.55&&a.head.y<m.head.y+.3) }
-    if(got){caught(a,m);break} }
+    else { const chest=_d.copy(a.head).setY(a.head.y-.27); got=m.hand.some((h,i)=>m.curl[i]<=.95&&(h.distanceTo(a.head)<.38||h.distanceTo(chest)<.4))||(!(a.popT>clock)&&flat<.55&&a.head.y<m.head.y+.3) }
+    if(got){ if(m.sim&&!a.popped&&!a.lost&&Math.random()<ARM.botChance){ popArm(a,m,rnd(2),1); m.bite=clock+3; m.sim.stun=clock+2.6 } else caught(a,m); break } }
   if(M.phase==='hunt'&&M.t<=0)finish(mode==='run'?'survivors':'monster') }
 
+/* the monster pulls, the arm pops off like a toy: a puff of fluff and a plaster, no blood */
+const _q=V(), nearArm=(a,k,h)=>{ const s=k?1:-1; _q.set(s*.175,-.19,.055).applyAxisAngle(Y,a.yaw).add(a.head); const d=a.hand[k].clone().sub(_q),t=clamp(h.clone().sub(_q).dot(d)/(d.lengthSq()+1e-6),.25,1); return _q.addScaledVector(d,t).distanceTo(h) };
+function popArm(v,m,side,h){ v.lost=side+1; v.lostT=clock+ARM.back; v.popped=1; v.popT=clock+1.6; m.armWait=clock+1.4; const c=M.cells.find(c=>c.by===v.id); if(c){c.by=-1;c.known=true;c.p=[v.head.x,.35,v.head.z]} if(v.sim)v.sim.think=0; event({t:'pop',v:v.id,m:m.id,s:side,h,p:v.hand[side].toArray()}); Net.info() }
+function fixArm(v){ v.lost=0; event({t:'fix',v:v.id,p:v.head.toArray()}); Net.info() }
+/* loose arms: held while the monster keeps its fist closed, then they drop to the floor */
+const Pops=(()=>{ const list=[],N=60,puff=new THREE.InstancedMesh(Ic(.03,0),new THREE.MeshLambertMaterial({color:'#fff'}),N),o=new THREE.Object3D(),F=Array.from({length:N},()=>({p:V(),v:V(),t:9})); puff.frustumCulled=false;puff.visible=false;scene.add(puff); const tint=new THREE.Color(); for(let i=0;i<N;i++)puff.setColorAt(i,tint); let n=0;
+  return {list, add(e){ this.drop(e.v); const v=byId(e.v); if(!v)return; const g=new THREE.Group(),m=new THREE.Mesh(GEO.ape.arm[e.s],v.av.mat); m.position.y=.42; g.add(m); g.position.set(...e.p); m.frustumCulled=false; scene.add(g); list.push({id:e.v,by:e.m,h:e.h,g,v:V(0,2,0),spin:3+Math.random()*3,t:0,held:true});
+      for(let i=0;i<26;i++){const f=F[n%N];f.p.set(...e.p);f.v.set(Math.random()*3-1.5,Math.random()*2.6+.6,Math.random()*3-1.5);f.t=0;puff.setColorAt(n%N,tint.set(i%3?FURS[v.skin.fur][1]:['#fff6e0','#ffd94f','#ff8fb5'][i%9/3|0]));n++} puff.instanceColor.needsUpdate=true },
+    drop(id){ for(let i=list.length-1;i>=0;i--)if(id===undefined||list[i].id===id){list[i].g.removeFromParent();list.splice(i,1)} }, clear(){ this.drop() },
+    near(a){ const q=list.find(p=>p.id===a.id); return !!q&&!q.held&&q.t>1.2&&Math.hypot(q.g.position.x-a.head.x,q.g.position.z-a.head.z)<(a.sim?.8:.65)&&Math.abs(q.g.position.y-a.head.y)<1 },
+    tick(dt){ for(const q of [...list]){ q.t+=dt; const m=byId(q.by); if(!byId(q.id)){this.drop(q.id);continue} q.g.visible=L===W;
+        if(q.held&&m&&m.role==='m'&&(m.sim?q.t<2.4:m.curl[q.h]>.8&&q.t<6)){ const was=q.g.position.clone(); q.g.position.copy(m.hand[q.h]); q.v.copy(q.g.position).sub(was).divideScalar(Math.max(dt,.005)).clampLength(0,6); q.g.quaternion.copy(m.handQ[q.h]).multiply(ARMQ) }
+        else { q.held=false; q.v.y-=9.8*dt; q.g.position.addScaledVector(q.v,dt); if(L===W&&nearest(q.g.position,.12)){ q.g.position.addScaledVector(hit.n,.12-hit.d); const k=q.v.dot(hit.n); if(k<0){ if(k<-1.5)slap('leaf',2,q.g.position); q.v.addScaledVector(hit.n,-1.45*k).multiplyScalar(.7) } } if(q.g.position.y<.1){q.g.position.y=.1;if(q.v.y<0)q.v.y*=-.35;q.v.multiplyScalar(.8)} if(q.v.length()>.5){q.g.rotation.x+=q.spin*dt;q.g.rotation.z+=q.spin*.6*dt} else { q.g.rotation.x+=(FLAT-q.g.rotation.x)*Math.min(1,6*dt); q.g.rotation.z*=1-Math.min(1,6*dt) } } }
+      let any=false; F.forEach((f,i)=>{ f.t+=dt; if(f.t<1.3){any=true;f.v.multiplyScalar(1-2.2*dt);f.v.y-=1.6*dt;f.p.addScaledVector(f.v,dt)} o.position.copy(f.p);o.rotation.set(f.t*5,i,0);o.scale.setScalar(f.t<1.3?(1-f.t/1.3)*1.3+.01:.0001);o.updateMatrix();puff.setMatrixAt(i,o.matrix) }); puff.visible=any; if(any)puff.instanceMatrix.needsUpdate=true } } })();
+const ARMQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2,0,1.2));
+const popSound=p=>{ tone(240,.09,.9,p,'sine',1150); hiss(1900,1.2,.07,.8,p,700); setTimeout(()=>tone(520,.22,.35,p,'triangle',180),110) };
 /* things that happen: every player's own game shows them */
 let banner='',bannerT=0,sub=''; const say=(a,b='',s=3.4)=>{banner=a;sub=b;bannerT=s;Hud.dirty=true};
 const Flick={t:0,next:0};
@@ -1159,10 +1185,12 @@ function happen(e){ const me_=mine.id, V3=p=>V(...p); switch(e.t){
   case 'pick': tone(520,.3,.4,V3(e.p),'triangle',990); if(e.v===me_)say('Power cell!','Follow the arrow to the generator',3); break;
   case 'cell': tone(110,1.2,.6,V3(e.p),'sawtooth',260); jingle([440,554]); if(e.n<3)say(`Power cell ${e.n} of 3 is in`,mine.role==='s'?`The generator needs ${e.w} seconds before the next one`:'',3.4); break;
   case 'caught': { const p=V3(e.p); splatS(p); roar(p,1); if(saved.blood)Gore.burst(p,e.f,e.m); crunch(p); if(e.v===me_){ redFlash=1; buzz(0,1,200);buzz(1,1,200); say('It got you!','You are a ghost. Pull a trigger (or press F) to flicker the lights',5) } else if(e.m===me_){ saved.catches++;keep(); const n=actors.filter(a=>a.role==='s').length; say(`Caught ${nameOf(byId(e.v)?.name||[0,0])}`,n?`${n} left`:'',2.4) } else say(`${nameOf(byId(e.v)?.name||[0,0])} was caught`,'',2); break }
+  case 'pop': { const p=V3(e.p),v=byId(e.v); if(v)v.lost=e.s+1; Pops.add(e); popSound(p); if(e.v===me_){ buzz(e.s,1,200); say('POP! There goes your arm!',`Grab it to put it back on, or grow a new one in ${ARM.back} seconds`,4) } else if(e.m===me_){ buzz(e.h,1,120); say('POP!',`You got ${nameOf(v?.name||[0,0])}'s arm`,2) } break }
+  case 'fix': { const v=byId(e.v); if(v)v.lost=0; Pops.drop(e.v); tone(420,.12,.35,V3(e.p),'triangle',840); if(e.v===me_&&mine.role==='s')say('Good as new!','',1.6); break }
   case 'flick': Flick.t=1.1; if(W.dome){hiss(300,.6,1.6,.9,null,60,'lowpass');tone(50,1.4,.5,null,'sine',28)}else tone(1400,.12,.15,null,'square',900); break;
   case 'end': { const mode=MODES[M.mode].id,r=mine.role; let win,txt; if(mode==='tag'){ win=e.it!==me_&&r!=='l'; txt=e.it===me_?'You were IT at the end':`${nameOf(byId(e.it)?.name||[0,0])} was IT at the end` } else { win=e.w==='monster'?r==='m':r==='s'||r==='g'; txt=e.w==='monster'?'The monster got everyone':M.placed>=3?'The generator is running!':'You lasted until the lights came back'; if(e.w==='monster'&&actors.some(a=>a.role==='s'))txt='Time ran out. The monster wins'; if(win&&r==='s')saved.escapes++ } if(r==='l')break; if(win)saved.wins++; keep(); say(win?'YOU WIN!':'YOU LOSE',txt,6); jingle(win?[523,659,784,1046]:[392,330,262]); break }
   case 'lobby': M.phase='lobby'; toArena(0,true); if(L===lab)place(V(26+Math.random()*2-1,.7,59+Math.random()*2),0); say('Back in the lobby','',1.6); levels.forEach(l=>l.panels.forEach(p=>p.paint())); break } }
-function roleSay(){ const r=mine.role; if(r==='m')say('YOU ARE THE MONSTER',renderer.xr.isPresenting?'Pull a trigger to charge. Rings show where they make noise':'Press Shift to charge. Rings show where they make noise',5); else if(r==='s')say(W.dome?'NIGHT FALLS':'THE POWER IS OUT','Find 3 power cells. Move slowly to stay silent',5); else if(r==='i')say("You're IT!",'Slap someone to pass it on',3); else if(r==='r')say('RUN!','Stay away from the orange one',3) }
+function roleSay(){ const r=mine.role; if(r==='m')say('YOU ARE THE MONSTER',renderer.xr.isPresenting?'Touch to catch. Grip an arm to pop it off. Trigger to charge':'Left click to catch, right click to pop an arm off, Shift to charge',6); else if(r==='s')say(W.dome?'NIGHT FALLS':'THE POWER IS OUT','Find 3 power cells. Move slowly to stay silent',5); else if(r==='i')say("You're IT!",'Slap someone to pass it on',3); else if(r==='r')say('RUN!','Stay away from the orange one',3) }
 
 /* ============================ BLOOD AND BONES: spooky, not gruesome. Can be turned off in Settings ============================ */
 const crunch=p=>{ for(let i=0;i<4;i++)setTimeout(()=>{hiss(1500+rnd(900),2.5,.045,.9,p,600);tone(300-i*40,.05,.4,p,'square',110)},60+i*75+rnd(30)) };
@@ -1241,15 +1269,15 @@ Object.assign(Net,{ code:'',links:new Map(),peer:null,acc:0,pub:false,busy:false
   leave(m='You left the room',quiet){ const was=this.role; if(this.ph)try{this.lbc?.leaveRoom()}catch{} this.on=this.ph=this.pub=false;this.role='solo';this.code='';this.hostNr=0;this.links.clear();try{this.peer?.destroy()}catch{} this.peer=this.up=null; actors.filter(a=>!a.me&&(!a.bot||was==='client')).forEach(a=>a.gone()); mine.id=0; if(was==='client'){M.phase='end';backToLobby()} else if(M.phase!=='lobby')backToLobby(); if(m)this.note(m) },
   toHost(d){ if(this.ph){ if(this.hostNr)this.lbc.raiseEvent(1,d,{targetActors:[this.hostNr]}) } else if(this.up?.open)this.up.send(d) },
   sendMe(){ if(this.on)this.toHost({k:'i2',s:skinList(mine.skin),n:mine.name}) },
-  info(){ if(this.role==='client')return this.sendMe(); if(this.role!=='host')return; this.cast({k:'i',a:actors.map(a=>[a.id,...a.name,...skinList(a.skin),a.role,a.hidden?1:0,a.spawn||0])}) },
+  info(){ if(this.role==='client')return this.sendMe(); if(this.role!=='host')return; this.cast({k:'i',a:actors.map(a=>[a.id,...a.name,...skinList(a.skin),a.role,a.hidden?1:0,a.spawn||0,a.lost||0])}) },
   event(e){ if(this.role==='host')this.cast({k:'e',e}) },
   cast(d){ if(this.ph){ if(this.nrs.size)this.lbc.raiseEvent(1,d,this.others) } else for(const c of this.links.values())if(c.open)c.send(d) },
-  hear(d){ if(d.k==='i'&&Array.isArray(d.a)){ const ids=new Set(); for(const q of d.a.slice(0,34)){ if(!Array.isArray(q))continue; const id=num(q[0],0,30000)|0; ids.add(id); const a=byId(id)||new Actor(id,{loc:0}); a.spawn=num(q[11],0,40)|0; a.hidden=!!q[10]; if(['l','s','m','g','r','i','h'].includes(q[9]))a.role=q[9]; if(!a.me){a.name=readName([q[1],q[2]]);a.skin=readSkin(q.slice(3,9))} } if(!ids.has(mine.id))return this.ph?this.hello():0; actors.filter(a=>!a.me&&!ids.has(a.id)).forEach(a=>a.gone()); netMsg=this.where() }
+  hear(d){ if(d.k==='i'&&Array.isArray(d.a)){ const ids=new Set(); for(const q of d.a.slice(0,34)){ if(!Array.isArray(q))continue; const id=num(q[0],0,30000)|0; ids.add(id); const a=byId(id)||new Actor(id,{loc:0}); a.spawn=num(q[11],0,40)|0; a.hidden=!!q[10]; a.lost=num(q[12],0,2)|0; if(['l','s','m','g','r','i','h'].includes(q[9]))a.role=q[9]; if(!a.me){a.name=readName([q[1],q[2]]);a.skin=readSkin(q.slice(3,9))} } if(!ids.has(mine.id))return this.ph?this.hello():0; actors.filter(a=>!a.me&&!ids.has(a.id)).forEach(a=>a.gone()); netMsg=this.where() }
     else if(d.k==='s'&&Array.isArray(d.m)&&Array.isArray(d.a)&&Array.isArray(d.c)){ const [mo,ph,t,pl,it,rd,lk,mp]=d.m,nr=num(rd,0,1e6); M.map=num(mp,0,ARENAS.length-1)|0; M.lock=num(lk,0,99); M.mode=num(mo,0,2)|0; const fresh=nr!==M.round; if(['lobby','explore','hunt','end'].includes(ph))M.phase=ph; M.t=num(t,0,999);M.placed=num(pl,0,3)|0;M.it=num(it,-1,30000)|0;
         if(M.map!==NOW||fresh&&M.phase!=='lobby')toArena(M.map,true); const shut=M.phase!=='lobby'&&!M.map; if(lab.gateShut!==shut)lab.shut(shut);
         M.cells=d.c.slice(0,3).filter(Array.isArray).map(c=>({p:[num(c[0],-9,99),num(c[1],-9,99),num(c[2],-9,99)],by:num(c[3],-1,30000)|0,done:!!c[4]}));
         if(fresh){ M.round=nr; if(M.phase!=='lobby'&&mine.loc)mySpawn() } for(const q of d.a.slice(0,34)){ const v=unpackPose(q); if(v){const a=byId(v[0]);if(a&&!a.me)readPose(a,v)} } }
-    else if(d.k==='e'&&d.e&&typeof d.e==='object'){ const e=d.e; if(e.p&&!(Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>typeof v==='number'&&isFinite(v))))return; e.mode=num(e.mode,0,2)|0; e.n=num(e.n,0,3)|0;e.w=num(e.w,0,99)|0; e.f=num(e.f,-1,9); happen(e) }
+    else if(d.k==='e'&&d.e&&typeof d.e==='object'){ const e=d.e; if(e.p&&!(Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>typeof v==='number'&&isFinite(v))))return; e.mode=num(e.mode,0,2)|0; e.n=num(e.n,0,3)|0;e.w=num(e.w,0,99)|0; e.f=num(e.f,-1,9);e.s=num(e.s,0,1)|0;e.h=num(e.h,0,1)|0; happen(e) }
     else if(d.k==='who')this.hello() },
   tick(dt){ const now=performance.now(); this.beat=now; this.acc+=dt; if(!this.on||this.acc<1/12)return; this.acc=0;
     if(this.role==='client'){ this.toHost({k:'p',d:packPose(mine)}); if(this.ph){ const q=[this.me,...this.nrs].filter(n=>n!==this.hostNr).sort((a,b)=>a-b).indexOf(this.me); if(now-this.seen>4000+q*2000&&!this.busy)this.takeOver() } }
@@ -1385,7 +1413,7 @@ function flatInput(dt){ input.head.set(0,1.3,0); input.headQ.setFromEuler(new TH
       o.set(s*(a.mode==='swipe'?.08:.2),y,z).applyAxisAngle(V(1,0,0),a.mode==='swipe'?pitch:0).add(input.head) }
     else if(P.walk){ const k=Math.sin(runT*(quiet?6:12)+i*Math.PI); o.set(s*.24,-.44+Math.max(0,Math.cos(runT*(quiet?6:12)+i*Math.PI))*.16,-.24-k*.24).add(input.head); P.hands[i].cool=.05; if(P.grounded&&k<-.95&&!a.hit){a.hit=1;if(!quiet)isMon()?stomp(P.hands[i].p):slap(L===yard||SOIL.includes(zone(P.head.x,P.head.z))?'sand':'stone',2.2,P.hands[i].p)} if(k>0)a.hit=0 }
     else o.lerp(_d.copy(REST[i]).add(input.head),1-Math.exp(-16*dt));
-    input.grip[i]=a.on&&a.mode==='grab'; input.handQ[i].setFromEuler(new THREE.Euler(a.on&&a.mode!=='push'?1.1:-.1,0,0)) }) }
+    input.grip[i]=a.on&&a.mode==='grab'; input.squeeze[i]=i===1&&a.on&&isMon()?1:0; input.handQ[i].setFromEuler(new THREE.Euler(a.on&&a.mode!=='push'?1.1:-.1,0,0)) }) }
 function menu(){ playing=false; pitch=0; input.squeeze.fill(0); input.grip.fill(false); input.head.set(0,1.3,0); input.hand.forEach((h,i)=>h.copy(REST[i]).add(input.head)); P.walk=null; $('menu').hidden=false; $('hud').hidden=true; $('tut').checked=!saved.done; try{document.exitPointerLock?.()}catch{} }
 const cv=renderer.domElement; let drag=null;
 $('flat').onclick=()=>{ audioOn(); menu(); playing=true; Hud.last=''; $('menu').hidden=true; $('hud').hidden=false; const w=saved.done&&!$('tut').checked?lab:yard; if(L===yard||w===yard)goTo(w); lock() };
@@ -1443,7 +1471,7 @@ function drawAll(dt,t){
   const carry=M.cells.some(c=>c.by===mine.id&&!c.done); arrow.visible=carry; if(carry){ const F=field(GENNAV,false); let c=snapNav(P.head.x,P.head.z); for(let k=0;k<3;k++){let nb=c;for(let i=0;i<8;i++)if(LINK[c]>>i&1){const n=c+STEP8[i][0]+STEP8[i][1]*NW;if(F[n]<F[nb])nb=n}c=nb} const p=cellPos(c),a=Math.atan2(-(p.x-P.head.x),-(p.z-P.head.z)); arrow.position.set(P.head.x-Math.sin(a)*.62,P.head.y-.2,P.head.z-Math.cos(a)*.62); arrow.rotation.set(-FLAT,a,0,'YXZ') }
   // heartbeat when the monster is close
   if(M.phase==='hunt'&&mine.role==='s'){ const m=actors.find(a=>a.role==='m'),d=m?m.head.distanceTo(cam):99; beat-=dt; if(d<13&&beat<0){beat=clamp(d/13,.32,1);tone(58,.13,.7,null,'sine',40);setTimeout(()=>tone(50,.12,.5,null,'sine',36),130)} }
-  if(L!==yard)Gore.tick(dt);
+  if(L!==yard){Gore.tick(dt);Pops.tick(dt)}
   U.lampPos.value.copy(P.head); U.lampDir.value.set(0,-.08,-1).normalize().applyQuaternion(hq);
   const sp=P.vel.length(); vigKick*=Math.exp(-6*dt); const w=VIGS[saved.vig][1]*Math.min(1,Math.max(vigKick,(sp-1)/4)); vigA+=(w-vigA)*(1-Math.exp(-10*dt)); vig.material.opacity=vigA; vig.visible=renderer.xr.isPresenting&&vigA>.01;
   if(wind){wind.gain.setTargetAtTime(.012+Math.min(.2,sp*sp*.004),ac.currentTime,.08); const A=ac.listener,f=V(0,0,-1).applyQuaternion(hq); if(A.positionX){A.positionX.value=P.head.x;A.positionY.value=P.head.y;A.positionZ.value=P.head.z;A.forwardX.value=f.x;A.forwardY.value=f.y;A.forwardZ.value=f.z} }
@@ -1470,7 +1498,7 @@ lookAll(); menu(); goTo(saved.done?lab:yard); banner='';
 document.fonts?.load?.('40px "Lilita One"').then(()=>{levels.forEach(l=>l.boards.forEach(b=>b.paint()));Hud.last=''}).catch(()=>{});
 $('flat').textContent='Play on this screen'; $('flat').disabled=false; vrReady();
 renderer.setAnimationLoop(tick);
-self.blackout={THREE,V,P,M,Net,U,MODES,actors,mine,me,twin,beast,input,key,saved,levels,yard,lab,get NAV(){return NAV},get LINK(){return LINK},NW,NH,get CELLSPOTS(){return CELLSPOTS},get SPOTSNAV(){return SPOTSNAV},LOBBYNAV,get GENNAV(){return GENNAV},get GEN(){return GEN},get NOW(){return NOW},ARENAS,toArena,useArena,GLASS,SHOPS,glassG,glassMen,charge,city,Net_:Net,packPose,unpackPose,STOCK,lanterns,bellG,renderer,camera,rig,scene,Hud,field,snapNav,cellPos,sees,zone,step,place,turn,flatInput,sim,tick,tutorial,lobby,drawAll,ambience,goTo,startRound,setBots,pokePanels,pointPanels,pressAt,Avatar,event,happen,hunt,get L(){return L},setL:l=>L=l,setPlaying:v=>playing=v,setPitch:v=>pitch=v,setClock:v=>clock=v,get clock(){return clock}};
+self.blackout={THREE,V,P,M,Net,U,MODES,actors,mine,me,twin,beast,input,key,saved,levels,yard,lab,get NAV(){return NAV},get LINK(){return LINK},NW,NH,get CELLSPOTS(){return CELLSPOTS},get SPOTSNAV(){return SPOTSNAV},LOBBYNAV,get GENNAV(){return GENNAV},get GEN(){return GEN},get NOW(){return NOW},ARENAS,Pops,popArm,toArena,useArena,GLASS,SHOPS,glassG,glassMen,charge,city,Net_:Net,packPose,unpackPose,STOCK,lanterns,bellG,renderer,camera,rig,scene,Hud,field,snapNav,cellPos,sees,zone,step,place,turn,flatInput,sim,tick,tutorial,lobby,drawAll,ambience,goTo,startRound,setBots,pokePanels,pointPanels,pressAt,Avatar,event,happen,hunt,get L(){return L},setL:l=>L=l,setPlaying:v=>playing=v,setPitch:v=>pitch=v,setClock:v=>clock=v,get clock(){return clock}};
 // on your own website, always fetch the newest version of the game, and keep a copy for when the internet drops
 if(self===top&&/\/blackout-canyon\//.test(location.pathname))navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
