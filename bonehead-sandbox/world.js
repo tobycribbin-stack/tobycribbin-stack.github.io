@@ -110,3 +110,36 @@ export function buildWorld(scene,col){const M={rock:surf('rock',.22,{bump:.12}),
  /* mist at the foot of the falls */
  const mist=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:270},()=>sr(-1.9,1.9)),3)),new THREE.PointsMaterial({color:0xe6f2f2,size:.9,transparent:true,opacity:.09,depthWrite:false,map:card((x,s)=>{const g=x.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,s,s)},64)}));mist.scale.x=2.1;mist.position.set(50,1.1,-65);scene.add(mist);
  return{lake,free,update(dt){wt.value+=dt;falls[0].offset.y+=dt*.75;falls[1].offset.y+=dt*1.05;mist.position.y=1.1+Math.sin(wt.value)*.15},lamp:lampL,near(x,z){if(lampL){const i=abs(x)<14&&z>40&&z<84;lampL.intensity=i?34:0;lampL.position.set(z>62?.5:1.2,3.5,z>62?68:Math.max(49,z+2))}for(const p of plants)p.visible=hypot(p.userData.x-x,p.userData.z-z)<(LITE?42:66)},quality(q){let den;den=[.25,LITE?.6:.6,1][q],plants.forEach(p=>p.count=floor(p.userData.full*den));mist.visible=q>0;scene.environmentIntensity=.75}}}
+
+/* ---------- the test range: a big checkered yard with things to climb, slide and throw gorillas off ---------- */
+export function buildRange(scene,col){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');let r=99;const R=()=>(r=r*16807%2147483647)/2147483647;
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let a=0;a<8;a++)for(let b=0;b<8;b++){const g=((i+j)%2?150:94)+((a+b)%2?9:-9);x.fillStyle=`rgb(${g},${g+1},${g-1})`;x.fillRect(i*256+a*32,j*256+b*32,32,32)}
+ for(let i=0;i<5200;i++){const g=R()<.5?0:255;x.fillStyle=`rgba(${g},${g},${g},${R()*.05})`;const s=1+R()*7;x.fillRect(R()*512,R()*512,s,s)}for(let i=0;i<46;i++){x.strokeStyle=`rgba(20,18,16,${.06+R()*.13})`;x.lineWidth=.6+R()*1.6;x.beginPath();const a=R()*512,b=R()*512;x.moveTo(a,b);x.lineTo(a+(R()-.5)*120,b+(R()-.5)*120);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=LITE?4:8;
+ const m=new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:.82,envMapIntensity:.6}),geos=[],g0=0xffffff,OR=0xe8843a,TL=0x5fa6b4,YL=0xd9bb4e;
+ /* the pattern is laid out in metres, so every block shows how big it is */
+ const uv=(g,k=.25)=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){const X=abs(n.getX(i)),Y=abs(n.getY(i)),Z=abs(n.getZ(i));u[i*2]=(X>Y&&X>Z?p.getZ(i):p.getX(i))*k;u[i*2+1]=(Y>=X&&Y>=Z?p.getZ(i):p.getY(i))*k}g.setAttribute('uv',new THREE.BufferAttribute(u,2));return g};
+ const st=(cl,x,y,z,sx,sy,sz,ry=0,rx=0,k)=>{col(x,y,z,sx,sy,sz,ry,rx);const g=uv(new THREE.BoxGeometry(sx,sy,sz),k),q=new THREE.Color(cl),a=new Float32Array(g.attributes.position.count*3);for(let i=0;i<a.length;i+=3){a[i]=q.r;a[i+1]=q.g;a[i+2]=q.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));g.applyMatrix4(new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,0,'YXZ')),V(1,1,1)));geos.push(g)};
+ st(g0,0,-1,0,196,2,196);for(const s of[-1,1]){st(g0,s*96,4,0,2,8,196);st(g0,0,4,s*96,190,8,2);st(OR,s*94.9,6.6,0,.2,.5,188);st(OR,0,6.6,s*94.9,188,.5,.2)}
+ /* half pipe */
+ {const X=-34,Z=-44,Rr=8,W=30;for(const s of[-1,1]){for(let i=0;i<11;i++){const a=(i+.5)/11*1.48;st(i>9?OR:g0,X,Rr*(1-cos(a))-.2*cos(a),Z+s*(4+Rr*sin(a)+.2*sin(a)),W,.4,Rr*1.48/11+.12,0,-s*a)}st(g0,X,3.6,Z+s*14.4,W,7.2,3.8)}}
+ /* loop: run in one side, come out beside it */
+ {const X=30,Z=-44,Rr=8.5,n=30;for(let i=0;i<n;i++){const a=(i+.5)/n*2*PI;st(i%5===2?TL:g0,X-2.6+5.2*i/n,Rr-cos(a)*(Rr+.15),Z+sin(a)*(Rr+.15),4.4,.3,Rr*2*PI/n+.14,0,-a)}for(const s of[-1,1])for(const z of[-1,1])st(g0,X+s*5.6,4.2,Z+z*7.4,.7,8.4,.7);st(OR,X,8.5,Z-9.3,12,.5,.5);st(OR,X,8.5,Z+9.3,12,.5,.5)}
+ /* round tower with a way up the outside */
+ {const X=-52,Z=8,n=20;for(let i=0;i<n;i++){const a=i/n*2*PI;if(i!==0)st(g0,X+cos(a)*8,5.5,Z+sin(a)*8,.6,11,2.6,-a);else st(g0,X+cos(a)*8,7.6,Z,.6,6.8,2.6,-a)}for(let i=0;i<26;i++){const a=.45+i/26*5.5;st(i%4?g0:YL,X+cos(a)*9.6,.42+i*.42,Z+sin(a)*9.6,2.6,.3,2.3,-a)}st(g0,X,11.1,Z,12.6,.4,12.6);st(g0,X,11.1,Z,12.6,.4,12.6,PI/4)}
+ /* step pyramid */
+ for(let i=0;i<7;i++)st(i===6?OR:g0,54,.5+i,14,22-i*3,1,22-i*3);
+ /* three ramps, gentle to steep, onto one deck */
+ for(const[i,a]of[[0,.26],[1,.52],[2,.8]]){const h=5,l=h/sin(a);st([TL,YL,OR][i],-14+i*14,h/2-.14,42-h/Math.tan(a)/2,6,.3,l,0,-a)}st(g0,0,2.5,47,40,5,10);for(const s of[-1,1])st(g0,s*19.6,5.6,47,.5,1.2,10);st(g0,0,5.6,51.7,40,1.2,.5);
+ /* wall-climb alley */
+ for(let i=0;i<4;i++)st(i%2?g0:TL,-7.5+i*5,7,-72,1.1,14,16);st(g0,0,14.1,-81,17,.3,3);
+ /* pillars and floating blocks */
+ for(let i=0;i<5;i++)for(let j=0;j<4;j++){const h=1.2+((i*7+j*5)%6)*1.15;st((i+j)%4?g0:YL,40+i*6,h/2,54+j*6.5,2,h,2)}
+ for(let i=0;i<13;i++)st([g0,TL,g0,OR][i%4],-30-(i%5)*5.2,1.4+i*.82,50+(i*3.7)%24,2.8,.6,2.8,i*.5);
+ /* a small building with windows, two floors and a roof */
+ {const X=-22,Z=16;for(const y of[0,3.4]){for(const s of[-1,1]){st(g0,X+s*4,y+1.7,Z,.3,3.4,8);for(const q of[-1,1])st(g0,X+q*2.9,y+1.7,Z+s*4,2.3,3.4,.3);st(g0,X,y+3,Z+s*4,3.6,.8,.3)}st(y?g0:YL,X-1,y+3.4,Z,6,.24,8);if(y)st(g0,X+3,y+3.4,Z,2.3,.24,8)}st(OR,X+2.95,1.72,Z,1.9,.22,8.4,0,-.415)}
+ /* fighting ring */
+ for(let i=0;i<14;i++){const a=i/14*2*PI;if(cos(a)<-.9)continue;st(i%2?g0:OR,26+cos(a)*9,.75,sin(a)*9,.6,1.5,4.1,-a)}
+ for(const[x,z,s,h]of[[10,-18,3,1.5],[14.5,-19,2,3],[-11,-20,4,1],[-16,-14,2,2],[70,-20,6,3],[70,-34,5,6],[-75,-20,6,4],[-76,40,8,2],[74,-70,10,5]])st(g0,x,h/2,z,s,h,s,x*.1);
+ const M=new THREE.Mesh(mergeGeometries(geos),m);M.castShadow=M.receiveShadow=true;M.matrixAutoUpdate=false;M.frustumCulled=false;scene.add(M);
+ return{lake:{x:1e4,z:1e4,r:0,y:-90},free:()=>true,update(){},near(){},quality(){}}}
