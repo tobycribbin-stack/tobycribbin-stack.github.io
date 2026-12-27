@@ -45,7 +45,8 @@ const el=(x,y,z,cx,cy,cz,a,b,c)=>{x-=cx;y-=cy;z-=cz;const k=hypot(x/a,y/b,z/c),q
 const cap=(x,y,z,ax,ay,az,bx,by,bz,r,R=r)=>{const dx=bx-ax,dy=by-ay,dz=bz-az,t=cl(((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/(dx*dx+dy*dy+dz*dz));return hypot(x-ax-dx*t,y-ay-dy*t,z-az-dz*t)-mix(r,R,t)};
 const sm=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25},sub=(a,b,k)=>-sm(-a,b,k);
 function nets(f,[x0,y0,z0,x1,y1,z1],h,paint){const nx=Math.ceil((x1-x0)/h)+1,ny=Math.ceil((y1-y0)/h)+1,nz=Math.ceil((z1-z0)/h)+1,D=new Float32Array(nx*ny*nz),at=(i,j,k)=>i+nx*(j+ny*k);
- for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)D[at(i,j,k)]=f(x0+i*h,y0+j*h,z0+k*h);
+ /* skip whole blocks that are far from the surface */
+ for(let K=0;K<nz;K+=4)for(let J=0;J<ny;J+=4)for(let I=0;I<nx;I+=4){const v=f(x0+(I+1.5)*h,y0+(J+1.5)*h,z0+(K+1.5)*h),skip=abs(v)>2.7*h*1.5+.018;for(let k=K;k<min(nz,K+4);k++)for(let j=J;j<min(ny,J+4);j++)for(let i=I;i<min(nx,I+4);i++)D[at(i,j,k)]=skip?v:f(x0+i*h,y0+j*h,z0+k*h)}
  const id=new Int32Array(D.length).fill(-1),P=[],Nn=[],I=[],Co=[],L=[];
  const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const d=[];let neg=0;for(let c=0;c<8;c++){const v=D[at(i+(c&1),j+(c>>1&1),k+(c>>2))];d.push(v);if(v<0)neg++}if(!neg||neg===8)continue;
@@ -72,9 +73,11 @@ function load(n,mir=1){const d=SC[n],p=un(d.p,Int16Array),N=un(d.N,Int8Array),c=
  const J=[];for(let i=0;i<I.length;i+=3)mir>0?J.push(I[i],I[i+1],I[i+2]):J.push(I[i+1],I[i],I[i+2]);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setAttribute('aL',new THREE.Float32BufferAttribute(L,1));g.setIndex(J);return g}
 /* cut a mesh along a level plane and keep the part above or below */
-function clip(g,y0,above){g=g.index?g.toNonIndexed():g;const K=['position','normal','color','aL'],A=K.map(k=>g.attributes[k]),out=K.map(()=>[]),get=i=>A.map(a=>Array.from({length:a.itemSize},(_,k)=>a.array[i*a.itemSize+k])),put=v=>v.forEach((x,k)=>out[k].push(...x)),s=above?1:-1;
- for(let t=0;t<A[0].count;t+=3){const v=[get(t),get(t+1),get(t+2)],poly=[];for(let i=0;i<3;i++){const a=v[i],b=v[(i+1)%3],da=(a[0][1]-y0)*s,db=(b[0][1]-y0)*s;if(da>=0)poly.push(a);if(da>=0!==db>=0){const q=da/(da-db);poly.push(a.map((x,k)=>x.map((e,j)=>mix(e,b[k][j],q))))}}for(let i=2;i<poly.length;i++){put(poly[0]);put(poly[i-1]);put(poly[i])}}
- const o=new THREE.BufferGeometry();K.forEach((k,i)=>o.setAttribute(k,new THREE.Float32BufferAttribute(out[i],A[i].itemSize)));return mergeVertices(o,1e-5)}
+function clip(g,y0,above){const K=['position','normal','color','aL'],S=[3,3,3,1],A=K.map(k=>g.attributes[k].array),I=g.index.array,P=A[0],o=[[],[],[],[]],map=new Int32Array(P.length/3).fill(-1),J=[],cut=new Map(),s=above?1:-1;let n=0;
+ const keep=i=>{if(map[i]<0){map[i]=n++;for(let k=0;k<4;k++)for(let c=0;c<S[k];c++)o[k].push(A[k][i*S[k]+c])}return map[i]},side=i=>(P[i*3+1]-y0)*s,
+ mid=(a,b)=>{const key=a<b?a*1e6+b:b*1e6+a;let v=cut.get(key);if(v===undefined){const t=side(a)/(side(a)-side(b));v=n++;for(let k=0;k<4;k++)for(let c=0;c<S[k];c++)o[k].push(mix(A[k][a*S[k]+c],A[k][b*S[k]+c],t));cut.set(key,v)}return v};
+ for(let t=0;t<I.length;t+=3){const q=[];for(let e=0;e<3;e++){const a=I[t+e],b=I[t+(e+1)%3],x=side(a)>=0;if(x)q.push(keep(a));if(x!==side(b)>=0)q.push(mid(a,b))}for(let i=2;i<q.length;i++)J.push(q[0],q[i-1],q[i])}
+ const r=new THREE.BufferGeometry();K.forEach((k,i)=>r.setAttribute(k,new THREE.Float32BufferAttribute(o[i],S[i])));r.setIndex(J);return r}
 const ball=(r,y,sz=1,skin)=>{const g=mergeVertices((()=>{const g=new THREE.IcosahedronGeometry(r,2);g.deleteAttribute('uv');return g})());g.scale(1,1,sz);g.translate(0,y,0);const n=g.attributes.position.count;g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3).fill(skin?.045:.8),3));g.setAttribute('aL',new THREE.Float32BufferAttribute(new Float32Array(n).fill(skin?0:1),1));return g};
 function eyes(g){const P=[g];for(const s of[-1,1]){const e=new THREE.SphereGeometry(.0225,LITE?10:18,LITE?9:14);e.rotateX(Math.PI/2);const p=e.attributes.position,c=[];for(let i=0;i<p.count;i++){const z=p.getZ(i)/.0225;c.push(...(z>.9?[.002,.002,.002]:z>.7?[.17,.075,.02]:[.15,.12,.10]))}e.setAttribute('color',new THREE.Float32BufferAttribute(c,3));e.deleteAttribute('uv');e.translate(s*.0385,.012,.1);e.setAttribute('aL',new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(-1),1));P.push(e)}return mergeGeometries(P)}
 const SH=[.55,1,.3,.78];
@@ -97,24 +100,23 @@ furMat.onBeforeCompile=s=>{s.uniforms.strands=strands;
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aS,aL,aH;attribute vec3 aT;varying float vS,vL,vH;varying vec3 vFP,vT;varying vec2 vSd;').replace('#include <begin_vertex>','vec3 transformed=position;vS=aS;vL=aL;vH=aH;vT=aT;vFP=position;vSd=abs(normal.xz);vSd/=vSd.x+vSd.y+.001;if(aL>0.){float fl=aL*.017;transformed+=normal*fl*aS*.8;transformed.y-=fl*aS*aS*.55;}');
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vS,vL,vH;varying vec3 vFP,vT;varying vec2 vSd;uniform sampler2D strands;float wet=0.;float hs(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}')
  .replace('#include <color_fragment>',`#include <color_fragment>
-{float fm=clamp(vL,0.,1.);float side=smoothstep(.35,.65,vSd.x);float st=mix(texture2D(strands,vec2(vFP.x,-vFP.y)*5.).r,texture2D(strands,vec2(vFP.z+.37,-vFP.y)*5.).r,side);
+{float fm=smoothstep(.02,.2,vL);float side=smoothstep(.35,.65,vSd.x);float st=mix(texture2D(strands,vec2(vFP.x,-vFP.y)*5.).r,texture2D(strands,vec2(vFP.z+.37,-vFP.y)*5.).r,side);
 if(vS>0.){vec3 q=vFP*vec3(250.,150.,250.);float h=hs(floor(q));float far=smoothstep(.5,1.3,length(fwidth(vFP))*200.);float r=length(fract(q)-.5);if(mix(step(vS,h*.75+.3)*step(r,.82*(1.05-vS*.8)),step(vS,.3),far)<.5)discard;}
 if(vL>-.5){vec3 m=vFP*vec3(17.,14.,19.);m+=1.4*sin(m.yzx*1.3+vec3(.7,2.1,4.));float mot=.5+.5*sin(m.x+sin(m.y))*sin(m.z+m.y*.7);
-vec3 furC=diffuseColor.rgb*vT*(.38+1.05*st)*mix(.62,1.18,mot)*mix(.8,1.15,vS);vec3 skinC=diffuseColor.rgb*(.75+.5*hs(floor(vFP*430.)))*mix(.85,1.25,mot);diffuseColor.rgb=mix(skinC,furC,fm);
+vec3 furC=diffuseColor.rgb*vT*(.38+1.05*st)*mix(.62,1.18,mot)*mix(.8,1.15,vS);vec3 skinC=min(diffuseColor.rgb,vec3(.7))*(1.-.93*smoothstep(0.,.05,vL))*(.75+.5*hs(floor(vFP*430.)))*mix(.85,1.25,mot);diffuseColor.rgb=mix(skinC,furC,fm);
 vec3 b=vFP*vec3(23.,21.,25.);b+=1.7*sin(b.yzx*1.31+vec3(.7,2.1,4.));float w=(sin(b.x)+sin(b.y)+sin(b.z)+.55*sin(b.x*3.1+b.y*2.3)+.45*sin(b.z*3.7-b.y*2.9))/4.+(st-.5)*.25;float e=.8-vH*.72;wet=smoothstep(e,e+.09,w)*step(.01,vH);
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.17,.006,.006),vec3(.055,.001,.002),smoothstep(e+.05,e+.35,w))*(.6+.6*st),wet*.93);}}`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=vL<-.5?.05:mix(mix(.45,.85,clamp(vL,0.,1.)),.22,wet);')};
 /* every gorilla in the world is drawn with a handful of calls, however many there are */
 export const KINDS=['head','torso','belly','up-1','up1','fore-1','fore1'];
-export class Herd{constructor(scene){this.scene=scene;this.sets=[HI,LO].map(k=>Object.fromEntries(KINDS.map(n=>[n,this.make(k[n],n===undefined?1:48)])))}
+export class Herd{constructor(scene){this.scene=scene;this.sets={}}
  make(g,cap){const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(g.index);const t=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3),h=new THREE.InstancedBufferAttribute(new Float32Array(cap),1);o.setAttribute('aT',t);o.setAttribute('aH',h);const m=new THREE.InstancedMesh(o,furMat,cap);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.count=0;this.scene.add(m);return{m,t,h,cap,g,n:0}}
- begin(){for(const s of this.sets)for(const k in s)s[k].n=0}
- put(kind,lod,mat4,tint,hurt){const s=this.sets[lod];let q=s[kind];if(q.n>=q.cap){const o=q;q=s[kind]=this.make(o.g,o.cap*2);q.n=o.n;q.m.instanceMatrix.array.set(o.m.instanceMatrix.array);q.t.array.set(o.t.array);q.h.array.set(o.h.array);this.scene.remove(o.m);o.m.dispose()}
+ begin(){for(const k in this.sets)this.sets[k].n=0}
+ put(type,kind,lod,mat4,tint,hurt){const s=this.sets,K=KITS[type];if(K[0]===K[1])lod=1;kind=type+lod+kind;let q=s[kind]||(s[kind]=this.make(K[lod][kind.slice(type.length+1)],24));if(q.n>=q.cap){const o=q;q=s[kind]=this.make(o.g,o.cap*2);q.n=o.n;q.m.instanceMatrix.array.set(o.m.instanceMatrix.array);q.t.array.set(o.t.array);q.h.array.set(o.h.array);this.scene.remove(o.m);o.m.dispose()}
   const i=q.n++;mat4.toArray(q.m.instanceMatrix.array,i*16);q.t.array[i*3]=tint.r;q.t.array[i*3+1]=tint.g;q.t.array[i*3+2]=tint.b;q.h.array[i]=hurt}
- end(){for(const s of this.sets)for(const k in s){const q=s[k];q.m.count=q.n;q.m.visible=q.n>0;if(q.n){q.m.instanceMatrix.needsUpdate=q.t.needsUpdate=q.h.needsUpdate=true}}}}
+ end(){for(const k in this.sets){const q=this.sets[k];q.m.count=q.n;q.m.visible=q.n>0;if(q.n){q.m.instanceMatrix.needsUpdate=q.t.needsUpdate=q.h.needsUpdate=true}}}}
 /* a single part drawn on its own (your arms, menu pictures) */
 export function solo(g,tint=0x8e9091){const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(g.index);const n=g.attributes.position.count,c=new THREE.Color(tint),t=new Float32Array(n*3);for(let i=0;i<n;i++){t[i*3]=c.r;t[i*3+1]=c.g;t[i*3+2]=c.b}o.setAttribute('aT',new THREE.BufferAttribute(t,3));o.setAttribute('aH',new THREE.BufferAttribute(new Float32Array(n),1));const m=new THREE.Mesh(o,furMat);m.castShadow=m.receiveShadow=true;return m}
-export const partGeo=HI;
 export const setHand=(m,b)=>{m.geometry.attributes.aH.array.fill(b);m.geometry.attributes.aH.needsUpdate=true};
 
 /* ---------- skeleton ---------- */
@@ -158,3 +160,61 @@ export const splatMat=new THREE.MeshStandardMaterial({color:0x5e0202,roughness:.
 export const capGeo=mergeGeometries([place(G(new THREE.SphereGeometry(1,16,8,0,6.3,0,1.57),0x4a0508),0,0,0,0,0,0,1,.16,1),place(G(new THREE.SphereGeometry(1,16,8,0,6.3,0,1.57),0x4a0508),0,0,0,Math.PI,0,0,1,.16,1)]);
 export const capMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,envMapIntensity:.8});
 export const printMat=splatMat.clone();printMat.alphaMap=printTex;
+
+/* ---------- more kinds of gorilla, each with its own sculpted head, body and arms ----------
+   They share one skeleton layout: head centre at 0, shoulders 0.19 below, elbow 0.37 down the arm. */
+const headF=o=>(x,y,z)=>{const X=abs(x),w=o.w||1;let d=el(X,y,z,0,.035,-.02,.118*w,.115*(o.dome||1),.125);
+ if(o.crest)d=sm(d,el(X,y,z,0,.13,-.05,.05,.03+.055*o.crest,.095),.06);
+ d=sm(d,cap(X,y,z,0,.052,.105,.07*w,.046,.075,.022*o.brow,.018*o.brow),.03);
+ d=sm(d,el(X,y,z,0,-.055,.085+.03*o.muz,.068*w,.05+.008*o.muz,.05+.034*o.muz),.04);d=sm(d,el(X,y,z,0,-.1,.05+.015*o.muz,.068*w,.042,.075),.035);
+ if(o.pads)d=sm(d,el(X,y,z,.115,-.02,.05,.055,.1,.022),.03);
+ if(o.beard)d=sm(d,el(X,y,z,0,-.165,.06,.055,.1*o.beard,.04),.04);
+ d=sub(d,el(X,y,z,.041*(o.eg||1),.014,.128,.027,.02*(o.es||1),.03),.016);
+ const nz=.118+.052*o.muz;d=sm(d,el(X,y,z,.025*o.nose,-.02,nz,.027*o.nose,.019*o.nose,.02),.014);d=sm(d,el(X,y,z,0,.0,nz-.02,.016,.03,.02),.02);d=sub(d,el(X,y,z,.022*o.nose,-.024,nz+.022,.010,.009,.014),.005);
+ d=sm(d,el(X,y,z,.128*w,.01,-.012,.012,.032*o.ear,.024*o.ear),.012);d=sm(d,el(X,y,z,0,-.1,-.045,.09,.09,.08),.06);
+ if(z>.03){d+=.0075*exp(-(((y+.082+X*X*1.4)/.0055)**2))*ss(.05,.09,z)*(1-ss(.07,.085,X));if(o.ridge)d-=.006*ss(.2,.8,.5+.5*sin(X*330))*ss(.012,.03,X)*(1-ss(.045,.06,X))*ss(-.06,-.03,y)*(1-ss(.0,.02,y))*ss(.08,.12,z)}
+ if(o.jaw&&z>.02)d=sub(d,el(X,y,z,0,-.092,.15,.05,.018,.07),.008);
+ if(o.shag&&!(z>.06&&X<.09&&y<.07))d-=.016*o.shag*noise(x*42+9,y*9+9,z*42+9);
+ if(o.hole)d=sub(d,el(x,y,z,.075,.075,.04,.035,.04,.05),.006);return max(d,-.16-(o.beard?.12*ss(.0,.04,z):0)-y)};
+const bodyF=o=>(x,y,z)=>{const X=abs(x);z+=.055;let d=el(X,y,z,0,-.165,0,.205*o.w,.15,.14*o.d);d=sm(d,el(X,y,z,0,-.33,.02+.03*o.belly,.15*o.w*(1+.12*o.belly),.17,.125*(1+.25*o.belly)),.08);d=sm(d,el(X,y,z,0,-.08,-.03,.13*o.w,.075,.09),.07);
+ d=sm(d,el(X,y,z,.08*o.w,-.14,.095*o.d,.085,.065,.045),.035);d=sm(d,el(X,y,z,.175*o.w,-.16,0,.075,.08,.08),.06);if(o.shag)d-=.02*o.shag*noise(x*34+9,y*8+9,z*34+9);
+ if(o.rot){d=max(d,-(d+.013));d=sub(d,el(x,y,z,.105,-.2,.12,.085,.085,.1),.006);d=sub(d,el(x,y,z,-.06,-.36,.13,.06,.055,.08),.006);d=sub(d,el(x,y,z,-.12,-.17,-.12,.055,.07,.07),.006)}return d};
+const armF=o=>(x,y,z)=>{const t=o.t;let d=cap(x,y,z,0,-.01,0,0,-.35,0,.084*t,.062*t);d=sm(d,el(x,y,z,0,-.02,0,.09*t,.085,.088*t),.04);d=sm(d,el(x,y,z,0,-.17,.014,.07*t,.11,.068*t),.04);d=sm(d,cap(x,y,z,0,-.37,0,0,-.72,0,.064*t,.04),.03);d=sm(d,el(x,y,z,0,-.5,0,.07*t,.12,.064*t),.04);if(o.shag&&y>-.73)d-=.018*o.shag*noise(x*40+9,y*7+9,z*40+9);
+ if(o.rot){d=sub(d,el(x,y,z,.05,-.2,.05,.035,.085,.06),.006);d=sub(d,el(x,y,z,-.045,-.56,.04,.03,.075,.05),.006)}
+ if(y<-.6){const Y=y+.70;let h=cap(x,Y,z,0,-.02,0,0,-.09,0,.036,.034);h=sm(h,el(x,Y,z,0,-.115,0,.052,.05,.027),.03);for(let i=0;i<4;i++){const q=(i-1.5)*.0255,l=[.9,1.04,1,.82][i];let e=cap(x,Y,z,q,-.13,-.002,q*1.08,-.13-.046*l,.004,.0155,.0145);e=sm(e,cap(x,Y,z,q*1.08,-.13-.046*l,.004,q*1.1,-.13-.09*l,.022,.0142,.0125),.006);h=sm(h,e,.008)}h=sm(h,cap(x,Y,z,.038,-.085,.005,.066,-.135,.03,.0165,.0135),.018);d=sm(d,h,.02)}return d};
+/* colours: fur is brightness (tinted by the coat), skin is its own colour; the 4th number is how furry */
+const blot=(x,y,z,s=16)=>fbm(x*s+3,y*s+7,z*s+5,3);
+function paints(o){const sk=o.skin,fl=o.fur||1,shade=(x,y,z)=>.8+.4*noise(x*30+5,y*14+5,z*30+5);
+ return{head(x,y,z){const X=abs(x);let face=ss(.028,.06,z)*(1-ss(.066,.08,y))*(1-ss(.08*(o.h.w||1),.098*(o.h.w||1),X))*ss(-.15,-.125,y);if(o.h.pads&&X>.07&&X<.17&&z>.03&&abs(y+.02)<.105)face=1;const ear=X>.118*(o.h.w||1)&&abs(y-.01)<.036*o.h.ear?1:0;
+   const rot=o.rot&&blot(x,y,z)>.56?1:0;if(max(face,ear,rot)>.5){let c=sk;if(o.mask)c=X<.017&&y<.03?[.34,.03,.03]:X<.062&&y<.012&&y>-.062&&z>.09?[.05,.13,.34]:sk;if(rot&&!face)c=[.16,.05,.04];const k=shade(x*2,y*2,z*2);return[c[0]*k,c[1]*k,c[2]*k,0]}
+   const g=(o.beardC&&y<-.1?2.2:1)*(o.cap&&y>.06?o.cap:1)*shade(x,y,z);return[g,g,g,fl*mix(1,.35,cl(face*2))]},
+  body(x,y,z){const back=ss(-.08,-.16,z)*(1-ss(-.1,-.03,y)),pec=ss(.02,.06,z)*ss(-.24,-.19,y)*(1-ss(-.1,-.07,y))*(1-ss(.12,.17,abs(x)));if(o.rot&&blot(x,y,z)>.55)return[.17,.055,.045,0];if(o.bare&&pec>.5)return[sk[0]*shade(x,y,z),sk[1]*shade(x,y,z),sk[2]*shade(x,y,z),0];const g=(1+back*(o.saddle||0))*shade(x,y,z);return[g,g,g,fl*mix(1,.4,pec)]},
+  arm(x,y,z,n){if(o.rot&&blot(x,y,z)>.56)return[.17,.055,.045,0];const hand=ss(-.735,-.76,y);if(hand>.5){const k=shade(x*3,y*3,z*3);return[sk[0]*1.1*k,sk[1]*1.1*k,sk[2]*1.1*k,0]}const g=shade(x,y,z);return[g,g,g,fl*mix(1,.5,ss(-.62,-.73,y))]}}}
+const mir=g=>{g=g.clone();const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){p.setX(i,-p.getX(i));n.setX(i,-n.getX(i))}const I=g.index.array;for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}return g};
+function eyes2(g,o){const P=[g],r=.0215*(o.es||1);for(const s of o.h.jaw?[-1]:[-1,1]){const e=new THREE.SphereGeometry(r,LITE?10:16,LITE?8:12);e.rotateX(PI2);const p=e.attributes.position,c=[];for(let i=0;i<p.count;i++){const z=p.getZ(i)/r;c.push(...(z>.92?[.002,.002,.002]:z>.68?o.iris:o.white||[.13,.10,.085]))}e.setAttribute('color',new THREE.Float32BufferAttribute(c,3));e.deleteAttribute('uv');e.translate(s*.041*(o.h.eg||1),.012,.105);e.setAttribute('aL',new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(-1),1));P.push(e)}return mergeGeometries(P)}
+const PI2=Math.PI/2;
+/* a lighter copy of a mesh: corners that share a small cell are joined */
+function thin(g,c){const P=g.attributes.position,I=g.index.array,cells=new Map(),to=new Int32Array(P.count),K=['position','normal','color'],S=[[],[],[]],N=[];for(let i=0;i<P.count;i++){const k=Math.round(P.getX(i)/c+500)*1e6+Math.round(P.getY(i)/c+500)*1e3+Math.round(P.getZ(i)/c+500);let v=cells.get(k);if(v===undefined){cells.set(k,v=N.length);N.push(0);for(const s of S)s.push(0,0,0)}to[i]=v;N[v]++;K.forEach((n,j)=>{const a=g.attributes[n].array;for(let q=0;q<3;q++)S[j][v*3+q]+=a[i*3+q]})}
+ for(let v=0;v<N.length;v++){for(let q=0;q<3;q++){S[0][v*3+q]/=N[v];S[2][v*3+q]/=N[v]}const l=hypot(S[1][v*3],S[1][v*3+1],S[1][v*3+2])||1;for(let q=0;q<3;q++)S[1][v*3+q]/=l}
+ const J=[],seen=new Set();for(let i=0;i<I.length;i+=3){const a=to[I[i]],b=to[I[i+1]],d=to[I[i+2]];if(a===b||b===d||a===d)continue;const m=min(a,b,d),x=a+b+d-m-max(a,b,d),k=m*1e10+x*1e5+max(a,b,d)+(a<b===b<d||d<a===a<b?.0:0);if(seen.has(k))continue;seen.add(k);J.push(a,b,d)}
+ const o=new THREE.BufferGeometry();K.forEach((n,j)=>o.setAttribute(n,new THREE.Float32BufferAttribute(S[j],3)));o.setIndex(J);return o}
+/* bones that already show through a rotten hide */
+const asSkin=(g,cell)=>{g=g.index?g.toNonIndexed():g.clone();for(const a of Object.keys(g.attributes))if(!['position','normal','color'].includes(a))g.deleteAttribute(a);g=mergeVertices(g);if(cell)g=thin(g,cell);g.setAttribute('aL',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count),1));return g};
+function kit2(o,L){const q=L===0;const w=g=>q&&!LITE?addShells(g):g,bc=[.0085,.0135,.02][L],pn=paints(o),h=[1,1.6,2.5][L],F=headF({brow:1,muz:1,nose:1,ear:1,...o.h}),H=nets(F,[-.21,o.h.beard?-.31:-.185,-.19,.21,.27,.23],.0108*h,pn.head),Bd=nets(bodyF({w:1,d:1,belly:.5,...o.b}),[-.33,-.56,-.28,.33,.05,.22],.0165*h,pn.body),A=nets(armF({t:1,...o.a}),[-.135,-.95,-.125,.135,.1,.125],[.0085,.0128,.0185][L],pn.arm);
+ const k={head:fin(w(eyes2(H,o)))};let up=clip(Bd,-.31,true),lo=clip(Bd,-.31,false);if(o.rot){up=mergeGeometries([up,asSkin(boneGeo.torso,bc).translate(0,...REST.torso)]);lo=mergeGeometries([lo,asSkin(boneGeo.belly,bc).translate(0,...REST.belly)])}k.torso=fin(w(up),...REST.torso);k.belly=fin(w(lo),...REST.belly);
+ for(const s of[-1,1]){const a=s<0?A:mir(A),t=.066*(o.a?.t||1);let u=[clip(a,-.37,true),ball(t,-.37)],f=[clip(a,-.37,false)];if(o.rot){u.push(asSkin(boneGeo.up,bc).translate(0,REST.up[0],0));f.push(asSkin(boneGeo.fore,bc).translate(0,REST.fore[0],0))}k['up'+s]=fin(w(mergeGeometries(u)),...REST.up);k['fore'+s]=fin(w(mergeGeometries(f)),...REST.fore)}return k}
+/* s = size, head/arm/torso = proportions of the shared skeleton */
+export const TYPES={
+ grey:{n:'Grey gorilla',s:1,coat:COATS},
+ silver:{n:'Silverback',s:1.38,head:.98,armT:1.05,torso:[1.12,1,1.1],coat:[0x4a4b4d,0x434446],brave:1,skin:[.026,.022,.022],saddle:4.2,fur:1,bare:1,iris:[.13,.05,.015],h:{crest:1,brow:1.25,muz:1,nose:1.15,ear:.8},b:{w:1.08,d:1.1,belly:.7},a:{t:1.22}},
+ red:{n:'Shaggy red gorilla',s:1.04,arm:1.16,coat:[0xa8481a,0x94390f,0xb85c26],skin:[.085,.05,.042],fur:2.3,iris:[.10,.04,.012],h:{w:1.02,brow:.6,muz:1.1,nose:.75,ear:.6,pads:1,beard:.8,shag:1,dome:1.08},b:{w:.98,d:1.05,belly:1.4,shag:1},a:{t:1.05,shag:1.1}},
+ mask:{n:'Painted-face gorilla',s:.92,coat:[0x57532f,0x4a4a30],skin:[.05,.036,.034],mask:1,beardC:1,cap:.7,fur:1.5,iris:[.24,.11,.02],h:{w:.92,brow:1.05,muz:1.75,nose:.9,ear:.9,beard:.55,ridge:1,crest:.35},b:{w:.92,d:.95,belly:.1},a:{t:.88}},
+ baby:{n:'Baby gorilla',s:.5,head:1.42,arm:.84,coat:[0x3a302a,0x2f2824,0x4a3a30],skin:[.10,.066,.056],fur:1.7,es:1.35,iris:[.07,.03,.01],h:{w:1.04,dome:1.06,brow:.45,muz:.35,nose:.7,ear:1.5,es:1.35,eg:1.12},b:{w:.86,d:.95,belly:1.3},a:{t:.92}},
+ zombie:{n:'Zombie gorilla',s:1.06,arm:1.04,coat:[0x5b6148,0x525a46],gore:.34,skin:[.12,.135,.09],rot:1,fur:.8,iris:[.75,.72,.5],white:[.45,.38,.28],h:{brow:1.1,muz:1,nose:.8,ear:.8,crest:.5,jaw:1,hole:1},b:{w:.96,d:.95,belly:-.3,rot:1},a:{t:.86,rot:1}},
+ bones:{n:'Living skeleton',s:1.02,coat:[0xffffff],dry:1}};
+const KITS={grey:[HI,LO]};
+for(const t in TYPES){const o=TYPES[t];if(t==='grey')continue;if(t==='bones'){const mk_=cell=>{const k={};for(const n of KINDS){const p=n.replace(/-?1$/,''),g=asSkin(boneGeo[p],cell);k[n]=fin(n.endsWith('-1')||!n.endsWith('1')?g:mir(g))}
+  {const e=[];for(const s of[-1,1])e.push(asSkin(G(new THREE.SphereGeometry(.009,8,6),0xff5a1c,s*.04,.012,.085)));k.head=fin((()=>{const g=mergeGeometries([k.head,...e.map(g=>{g.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));return g})]);return g})())}return k},lo=mk_(.02);KITS[t]=[mk_(LITE?.0105:.006),lo];continue}
+ KITS[t]=[kit2(o,LITE?1:0),kit2(o,2)]}
+export const kitOf=t=>KITS[t][0];
+export const count=()=>Object.fromEntries(Object.entries(KITS).map(([t,k])=>[t,k.map(q=>Math.round(KINDS.reduce((a,n)=>a+q[n].index.count/3,0)))]));
