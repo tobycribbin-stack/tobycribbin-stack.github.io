@@ -42,7 +42,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="start"><h1>Bonehead Sandbox</h1>
 <p id="sub">Spawn stuff. Weld stuff. Rip gorillas apart, bones and all.</p>
 <div class="row"><button class="big" id="play" disabled>Loading…</button><button class="big alt" id="vr" hidden>Enter VR</button></div>
-<p id="keys">WASD move, Space jump, E grab, hold click to rip, Q spawn menu, 1 to 9 tools, right click freeze or change tool mode, wheel push and pull, Z undo.</p>
+<p id="keys">WASD move, Space jump, E grab, then hold click and drag the mouse to pull parts off, Q spawn menu, 1 to 9 tools, right click freeze or change tool mode, wheel push and pull, Z undo.</p>
 <p id="vrnote" style="font-size:14px"></p></div>
 <div id="menu" hidden><div id="tabs"></div><div id="grid"></div></div>
 <script type="module">
@@ -191,7 +191,7 @@ function monkey(p,mode='dummy',yaw=rnd(0,6.28),keep,type='grey'){const T_=TYPES[
  n.sz={};for(const k in PART)n.sz[k]=partSize({...T_,s:n.S},k);n.arm=.37*n.sz.up.y;n.fa=.5*n.sz.fore.y;
  const at=v=>v.clone().applyQuaternion(q).add(p),off={torso:V()};for(const[,a,b,s,pa,pb]of JT)off[b+(s||'')]=off[a+(a==='torso'?'':s)].clone().add(V(...pa).multiply(n.sz[a])).sub(V(...pb).multiply(n.sz[b]));
  n.torso=part('torso',at(off.torso),q,n);part('head',at(off.head),q,n);part('belly',at(off.belly),q,n);for(const s of[-1,1]){part('up',at(off['up'+s]),q,n,s);part('fore',at(off['fore'+s]),q,n,s)}
- for(const[name,a,b,s,pa0,pb0]of JT){const pa=V(...pa0).multiply(n.sz[a]).toArray(),pb=V(...pb0).multiply(n.sz[b]).toArray(),A=n[a+(a==='torso'?'':s)],B=n[b+(s||'')],k=new C.PointToPointConstraint(A.body,CV(...pa),B.body,CV(...pb));k.collideConnected=false;world.addConstraint(k);const j={a:A,b:B,c:k,pa:V(...pa),pb:V(...pb),name,gap:0,want:0,pry:0,tick:0};joints.add(j);B.pj=j;A.cj=j}
+ for(const[name,a,b,s,pa0,pb0]of JT){const pa=V(...pa0).multiply(n.sz[a]).toArray(),pb=V(...pb0).multiply(n.sz[b]).toArray(),A=n[a+(a==='torso'?'':s)],B=n[b+(s||'')],k=new C.PointToPointConstraint(A.body,CV(...pa),B.body,CV(...pb));k.collideConnected=false;world.addConstraint(k);const j={a:A,b:B,c:k,pa:V(...pa),pb:V(...pb),name,gap:0,want:0,far:0};joints.add(j);B.pj=j;A.cj=j}
  npcs.push(n);if(mode!=='dummy'){n.gy=heightAt(p.x,p.z,p.y+1);toPup(n,1);poseNpc(n,0)}if(!keep)undo.push(n);trim();return n}
 function rmNpc(n){const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);for(const e of[...n.parts])rmEnt(e)}
 const jw=(j,o)=>o.copy(j.pa).applyQuaternion(j.a.body.quaternion).add(j.a.body.position);
@@ -226,7 +226,7 @@ function stepNpc(dt){const me=headW();for(const n of npcs){const T=n.torso;n.stu
  if(!n.pup){const held=hands.some(h=>h.held&&h.held.e.npc===n)||phys.e&&phys.e.npc===n;
   if(n.alive&&n.mode!=='dummy'){if(held){n.stun=Math.max(n.stun,1.6);if(Math.random()<dt*7){const e=pick(n.parts);if(e.att)e.body.angularVelocity.vadd(CV(rnd(-7,7),rnd(-7,7),rnd(-7,7)),e.body.angularVelocity)}}
    else if(n.stun<0&&!n.parts.some(e=>e.frozen)&&!links.some(l=>l.a.npc===n||l.b.npc===n)&&!balloons.some(b=>b.e.npc===n)&&T.body.velocity.length()<1.2)toPup(n)}
-  if(!n.pup&&!n.asleep&&!held){let m=0;for(const e of n.parts)m=Math.max(m,e.body.velocity.lengthSquared());n.rest=m<.05?n.rest+dt:m<.6?n.rest+dt*.12:0;if(n.rest>1.2&&!n.parts.some(e=>e.pj&&e.pj.pry)){n.asleep=true;for(const e of n.parts){e.body.velocity.setZero();e.body.angularVelocity.setZero();e.body.sleep();if(e.pj&&joints.has(e.pj))e.pj.c.disable()}}}
+  if(!n.pup&&!n.asleep&&!held){let m=0;for(const e of n.parts)m=Math.max(m,e.body.velocity.lengthSquared());n.rest=m<.05?n.rest+dt:m<.6?n.rest+dt*.12:0;if(n.rest>1.2){n.asleep=true;for(const e of n.parts){e.body.velocity.setZero();e.body.angularVelocity.setZero();e.body.sleep();if(e.pj&&joints.has(e.pj))e.pj.c.disable()}}}
   else if(n.asleep&&(held||n.parts.some(e=>e.body.sleepState!==C.Body.SLEEPING)))wakeNpc(n);continue}
  const dx=me.x-n.x,dz=me.z-n.z,D=Math.hypot(dx,dz);n.fr++;const far=D>38;if(far&&n.fr%3)continue;const h=far?dt*3:dt;
  n.fear-=h;n.beat-=h;n.sit-=h;n.sw-=h;n.st-=h;let want=0;
@@ -246,16 +246,15 @@ function stepNpc(dt){const me=headW();for(const n of npcs){const T=n.torso;n.stu
 /* fists in VR knock gorillas over */
 let punchT=0;function stepPunch(dt){punchT-=dt;if(!vr()||punchT>0)return;for(const h of hands){if(h.held||h.mute>0)continue;const v=h.vel.length();if(v<2.4||v>40)continue;for(const n of npcs){if(!n.pup||Math.abs(n.x-h.pos.x)>1.3*Math.max(1,n.S)||Math.abs(n.z-h.pos.z)>1.3*Math.max(1,n.S))continue;for(const e of n.parts)if(e.att&&e.tp.distanceTo(h.pos)<.24*Math.max(n.S,P.S)){punchT=.3;whack(e,h.pos.clone(),h.vel.clone().normalize(),Math.min(v,9)*4*P.S,.12);buzz(.9,h);return}}}}
 
-/* ---------- pulling apart, the Blackout Canyon way: the joint opens slowly and crackles with the bone showing, then snaps.
+/* ---------- pulling apart, the Blackout Canyon way: the joint opens only as far as you pull it, crackling with the bone showing, and snaps when you pull far enough.
+   Stop pulling and it springs back.
    The bone comes away with the part and stays in it, sticking out of the torn end. ---------- */
 const POKE={up:.17,fore:.13,head:.02,belly:.075,torso:.05};
 function showBone(e,g=9){open3d(e);if(e.npc.T.dry||e.pk==='head')return;e.bone.visible=true;e.bone.position.y=PART[e.pk].out*Math.min(g/e.sz.y,POKE[e.pk])}
 const pivAx=j=>j.name==='neck'?-1:1,setPivot=j=>{j.c.pivotB.set(j.pb.x,j.pb.y+pivAx(j)*j.gap,j.pb.z)};
-function pry(j){if(!j||j.pry||!joints.has(j))return;limp(j.a.npc,3);j.pry=.001}
 function crackle(j){const p=jw(j,V());S.crack();if(j.a.npc.T.dry)return;bleed(p,3,.6);j.a.gore=Math.min(.85,j.a.gore+.05);j.b.gore=Math.min(.85,j.b.gore+.05)}
-function stepJoints(dt){for(const j of joints){const n=j.a.npc;if(n.pup||n.asleep&&!j.pry)continue;
-  if(j.pry){j.pry+=dt;j.want=.24*n.S*Math.min(1,j.pry/.6)**1.4;if(j.pry>.66){j.pry=0;tear(j);continue}}
-  if(j.want||j.gap){const o=j.gap;j.gap+=(j.want-j.gap)*Math.min(1,(j.want>j.gap?22:9)*dt);if(j.gap<.003&&!j.want)j.gap=0;setPivot(j);if((j.gap/.03|0)>(o/.03|0))crackle(j);const u=j.b;if(j.gap>.012&&!n.T.dry){showBone(u,j.gap);if(!u.cut)addCap(j)}if(!j.pry)j.want=0}
+function stepJoints(dt){for(const j of joints){const n=j.a.npc;if(n.pup||n.asleep)continue;
+  if(j.want||j.gap){const o=j.gap;j.gap+=(j.want-j.gap)*Math.min(1,(j.want>j.gap?22:9)*dt);if(j.gap<.003&&!j.want)j.gap=0;setPivot(j);if((j.gap/.03|0)>(o/.03|0))crackle(j);const u=j.b;if(j.gap>.012&&!n.T.dry){showBone(u,j.gap);if(!u.cut)addCap(j)}j.want=0}
   const l=j.name==='neck'?.8:j.name==='waist'?.7:0;if(l){_u.set(0,1,0).applyQuaternion(j.a.body.quaternion);_w.set(0,1,0).applyQuaternion(j.b.body.quaternion);const a=Math.acos(cl(_u.dot(_w),-1,1));if(a>l){_w.cross(_u).normalize().multiplyScalar((a-l)*5);const w=j.b.body.angularVelocity;w.x+=_w.x;w.y+=_w.y;w.z+=_w.z}}}}
 function addCap(j){if(j.a.npc.T.dry){j.caps=[];return}j.b.cut=j.a.cut=1;const r=STUMP[j.name];j.caps=[[j.a,j.pa],[j.b,j.pb]].map(([e,o],i)=>{open3d(e);const m=new THREE.Mesh(capGeo,capMat);m.scale.set(r[0],r[0],r[1]);m.position.copy(o).divide(e.sz);if(j.name==='shoulder'&&!i)m.rotation.z=Math.PI/2;e.mesh.add(m);(e.caps=e.caps||[]).push(m);return m})}
 function detach(e){e.att=false;if(e.pk==='up'){const j=jointOf(e,'a');if(j)j.b.att=false}}
@@ -265,8 +264,8 @@ function tear(j){if(!joints.has(j))return;const n=j.a.npc;limp(n,3);wakeNpc(n);i
  const at_=(e,x,y,z)=>V(x,y,z).multiply(e.sz);if(j.name==='neck'){chain(j.b,at_(j.b,0,-.1,-.045),7);if(!dry)chain(j.a,at_(j.a,0,.07,.01),2,1)}if(j.name==='waist'){chain(j.a,at_(j.a,0,-.13,-.02),8);if(!dry)chain(j.b,at_(j.b,0,.09,-.02),2,1);if(!dry){open3d(j.a);j.a.bone.visible=true;j.a.bone.position.y=-.055}}
  detach(u);for(const o of npcs)if(o!==n&&o.pup&&o.mode==='walker'&&Math.hypot(o.x-p.x,o.z-p.z)<11)o.T.brave||o.type==='zombie'?o.rage=rnd(7,12):o.fear=rnd(4,8);
  const arms=[-1,1].filter(s=>n['up'+s].att).length;if(!n.head.att||!n.belly.att||!arms){if(n.alive&&n.mode==='angry')arena.kill();n.alive=false} buzz(1)}
-/* what a squeeze does to the held part: rip off the next piece */
-function ripOf(e){if(e.kind!=='part')return null;if(e.pk==='torso'){const L=jointsOn(e);return L.find(j=>j.name==='shoulder')||L.find(j=>j.name==='neck')||L[0]||null}
+/* the joint that gives when you pull on this part: the chest comes away from the hips */
+function ripOf(e){if(e.kind!=='part')return null;if(e.pk==='torso')return jointOf(e.npc.belly,'b')||null;
  if(e.pk==='fore'){const el=jointOf(e,'b');if(!el)return null;return jointOf(el.a,'b')||null}return jointOf(e,'b')||null}
 function limb(e){if(e.pk!=='up'&&e.pk!=='fore')return[e];const L=[e];if(e.pk==='fore'){const j=jointOf(e,'b');if(j)L.unshift(j.a)}else{const j=jointOf(e,'a');if(j)L.push(j.b)}return L}
 const boneBody=(pk,p,q)=>{const s=BONEBOX[pk],b=body(PART[pk].m*.5,pk==='head'?new C.Sphere(.12):bx(...s),p,GR);b.quaternion.copy(q);b.angularDamping=.4;return b};
@@ -367,23 +366,27 @@ function grab(h){let e=null,bd=1e9;
  if(vr()){for(const x of ents){const l=loc(x,h.pos);let d=1e9;for(let i=0;i<x.body.shapes.length;i++){const s=x.body.shapes[i],o=x.body.shapeOffsets[i];_u.set(l.x-o.x,l.y-o.y,l.z-o.z);d=Math.min(d,s.halfExtents?_w.copy(_u).clamp(V(-s.halfExtents.x,-s.halfExtents.y,-s.halfExtents.z),V().copy(s.halfExtents)).distanceTo(_u):Math.max(0,_u.length()-s.radius))}if(d<bd&&d<.14*P.S){bd=d;e=x}}}
  else{const{o,d}=aim(),r=ray(o,d,3.6);e=r.e;if(e)h.hp=r.p}
  if(!e)return;if(e.npc)limp(e.npc);if(e.frozen)freeze(e,false);const p=vr()?h.pos:h.hp;
- h.held={e,off:loc(e,p),q:h.quat.clone().invert().multiply(new THREE.Quaternion().copy(e.body.quaternion)),t:0};const o=hands[1-h.i];
- if(o.held&&(o.held.e===e))h.held.d0=Math.min(.3,h.pos.distanceTo(o.pos));
- S.tap();buzz(.4,h);if(!vr())say(e.kind==='part'?(ripOf(e)?'Hold click to rip it off':'Already ripped off'):e.name||'')}
+ h.held={e,off:loc(e,p),q:h.quat.clone().invert().multiply(new THREE.Quaternion().copy(e.body.quaternion)),t:0};
+ S.tap();buzz(.4,h);if(!vr())say(e.kind==='part'?(ripOf(e)?'Hold click and drag the mouse to pull it off':'Already ripped off'):e.name||'')}
 function drop(h){if(!h.held)return;const b=h.held.e.body;if(!h.held.e.frozen){const k=vr()?1.25:1;b.velocity.scale(k,b.velocity);const l=b.velocity.length();if(l>16)b.velocity.scale(16/l,b.velocity)}h.held=null;h.mute=.35}
 function drive(e,tp,tq,off,k=16){const b=e.body;b.wakeUp();_u.copy(off).applyQuaternion(b.quaternion).add(b.position);_w.copy(tp).sub(_u).multiplyScalar(k);if(_w.length()>18)_w.setLength(18);b.velocity.set(_w.x,_w.y,_w.z);
  _q2.copy(b.quaternion).invert().premultiply(tq);if(_q2.w<0)_q2.set(-_q2.x,-_q2.y,-_q2.z,-_q2.w);const a=2*Math.acos(cl(_q2.w,-1,1)),s=Math.sqrt(1-_q2.w*_q2.w);if(s>.001){const f=Math.min(a*12,14)/s;b.angularVelocity.set(_q2.x*f,_q2.y*f,_q2.z*f)}else b.angularVelocity.setZero()}
 /* two hands on two parts of one monkey: when the hands get further apart than the body can stretch, it rips */
 const gp=h=>V().copy(h.held.off).applyQuaternion(h.held.e.body.quaternion).add(h.held.e.body.position);
-function twoHandRip(dt){const[l,r]=hands;if(!vr()||!l.held||!r.held)return;const a=l.held.e,b=r.held.e;if(a===b||!a.npc||a.npc!==b.npc||l.held.d0!=null||r.held.d0!=null)return;
- const el=[a,b].find(e=>e.pk==='fore'),j=el&&jointOf(el,'b')&&(el.pj.a===a||el.pj.a===b)?el.pj:[a,b].filter(e=>e.pk!=='torso').map(ripOf).find(Boolean);if(!j||j.pry)return;const s=l.pos.distanceTo(r.pos)-gp(l).distanceTo(gp(r))+j.gap*.6;if(s>.04){j.want=Math.min(.24*a.npc.S,s*1.25);buzz(.35)}if(s>.21*Math.sqrt(a.npc.S)){tear(j)}}
-function stepHeld(dt){twoHandRip(dt);for(const h of hands){if(!h.held)continue;const e=h.held.e,o=hands[1-h.i];const T=vr()?h.pos:h.tgt;
-  if(h.held.d0==null)drive(e,T,_q3.copy(h.quat).multiply(h.held.q),h.held.off);
-  if(e.kind==='part'){
-   if(h.held.d0!=null&&o.held){const j=ripOf(e),x=h.pos.distanceTo(o.pos)-h.held.d0;if(j&&!j.pry){if(x>.04){j.want=Math.min(.24*e.npc.S,x*1.2);buzz(.3)}if(x>.22){tear(j);h.held.d0=null}}}
-   else if(h.held.d0!=null)h.held.d0=null;
-   if(h.trig&&!(h.i===1&&tool)){h.held.t+=dt;const j=ripOf(e);if(j){if(!j.pry&&h.held.t>.08){pry(j);h.held.t=-.9}e.body.angularVelocity.x+=rnd(-3,3);e.body.angularVelocity.z+=rnd(-3,3)}}
-   else h.held.t=0}}
+const LIMIT=n=>.34*Math.sqrt(n.S);
+function pull(j,x){const n=j.a.npc,m=LIMIT(n);if(x<.03){j.far=0;return}j.want=Math.min(.27*n.S,(x-.03)*.8*Math.sqrt(n.S));buzz(Math.min(.8,.15+x/m*.6));if(x>m){if(++j.far>2)tear(j)}else j.far=0}
+function twoHandRip(dt){const[l,r]=hands;if(!vr()||!l.held||!r.held)return;const a=l.held.e,b=r.held.e;if(a===b||!a.npc||a.npc!==b.npc)return;
+ const el=[a,b].find(e=>e.pk==='fore'),j=el&&jointOf(el,'b')&&(el.pj.a===a||el.pj.a===b)?el.pj:[a,b].filter(e=>e.pk!=='torso').map(ripOf).find(Boolean);if(!j)return;
+ pull(j,l.pos.distanceTo(r.pos)-gp(l).distanceTo(gp(r))+j.gap)}
+/* mouse and keyboard: hold click to plant your other hand on the body, then drag the mouse (or walk back) to pull */
+let tug=null;
+function mousePull(h){const e=h.held&&h.held.e;if(vr()||!h.trig||tool||!e||e.kind!=='part'||tug&&(tug.e!==e||!joints.has(tug.j))){if(tug&&!h.trig||!e||vr())tug=null;if(tug&&!joints.has(tug.j))tug.done=1;return}
+ if(!tug){const j=ripOf(e);if(!j)return;const o=e.pk==='torso'?j.b:j.a;tug={e,j,o,x:0,y:0,p:V().copy(o.body.position),q:new THREE.Quaternion().copy(o.body.quaternion),J:jw(j,V()),T:h.tgt.clone()};say('Drag the mouse to pull')}
+ if(tug.done)return;const q=camera.getWorldQuaternion(_q3),T=h.tgt.clone().add(V(tug.x,-tug.y,0).applyQuaternion(q));h.tgt.copy(T);drive(tug.o,tug.p,tug.q,_z0,14);pull(tug.j,T.distanceTo(tug.J)-tug.T.distanceTo(tug.J))}
+const _z0=V();
+function stepHeld(dt){twoHandRip(dt);const base=hands[1].tgt&&hands[1].tgt.clone();mousePull(hands[1]);for(const h of hands){if(!h.held)continue;const e=h.held.e,T=vr()?h.pos:h.tgt;
+  drive(e,T,_q3.copy(h.quat).multiply(h.held.q),h.held.off)}
+ if(base)hands[1].tgt.copy(base);
  if(phys.e&&tool===1){const{o,d}=aim(),tp=o.addScaledVector(d,phys.d);drive(phys.e,tp,_q3.copy(hands[1].quat).multiply(phys.q),phys.off,9);showBeam(muzzle(),_u.copy(phys.off).applyQuaternion(phys.e.body.quaternion).add(phys.e.body.position).clone())}}
 
 /* ---------- arena ---------- */
@@ -445,13 +448,13 @@ addEventListener('keyup',e=>key[e.code]=false);addEventListener('blur',()=>{for(
 let drag=null;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!playing||menuOn)return;if(document.pointerLockElement!==renderer.domElement)lock();if(e.button===0)mouse=true;if(e.button===2)alt()});
 addEventListener('pointerup',e=>{if(e.button===0)mouse=false});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{if(!playing||menuOn||vr())return;P.yaw-=e.movementX*.0023;P.pitch=cl(P.pitch-e.movementY*.0023,-1.5,1.5)});
+addEventListener('mousemove',e=>{if(!playing||menuOn||vr())return;if(tug&&!tug.done){tug.x=cl(tug.x+e.movementX*.0012,-.9,.9);tug.y=cl(tug.y+e.movementY*.0012,-.9,.9);return}P.yaw-=e.movementX*.0023;P.pitch=cl(P.pitch-e.movementY*.0023,-1.5,1.5)});
 addEventListener('wheel',e=>{const s=e.deltaY<0?1:-1;if(tool===1)phys.d=cl(phys.d+s*.5,1,30);else P.reach=cl((P.reach||1.3)+s*.15,.7,2.6)},{passive:true});
 function begin(){initAudio();playing=true;$('start').hidden=true;$('hud').hidden=false;camera.position.set(0,0,0);camera.rotation.set(0,0,0);P.yaw=0;P.pitch=0;rig.position.set(0,1.2,8);rig.updateMatrixWorld(true)}
 $('play').onclick=()=>{begin();lock();say('Q opens the spawn menu. E grabs a gorilla')};
 $('vr').onclick=async()=>{try{initAudio();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});begin();rig.rotation.set(0,0,0);await renderer.xr.setSession(s);renderer.xr.setFoveation(1);setQuality(1);for(const h of hands)h.fresh=true;P.settle=1;say('Push off the ground with your hands. X opens the menu');
  s.addEventListener('end',()=>{const h=headW();playing=false;setMenu(false);setQuality(LITE?1:2);rig.scale.setScalar(1);P.S=1;$('start').hidden=false;$('hud').hidden=true;resize()})}catch(e){$('vrnote').textContent='VR could not start: '+e.message}};
-(async()=>{let ok=false;try{ok=await navigator.xr?.isSessionSupported('immersive-vr')}catch{}if(ok)$('vr').hidden=false;$('vrnote').textContent=ok?'In VR: hands push you around, grip grabs, trigger rips, X opens the menu, A freezes or changes tool mode, B puts the tool away.':'For VR, open the game’s own web page in your headset browser.'})();
+(async()=>{let ok=false;try{ok=await navigator.xr?.isSessionSupported('immersive-vr')}catch{}if(ok)$('vr').hidden=false;$('vrnote').textContent=ok?'In VR: hands push you around, grip grabs, hold the body with one hand and pull a part off with the other, X opens the menu, A freezes or changes tool mode, B puts the tool away.':'For VR, open the game’s own web page in your headset browser.'})();
 function resize(){if(vr())return;camera.aspect=innerWidth/innerHeight;camera.fov=78;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 
 /* ---------- movement ---------- */
@@ -531,6 +534,6 @@ function showcase(){prop('Crate',V(1.6,.45,.2));prop('Crate',V(2.3,.45,-.1));pro
 document.fonts?.load('800 30px Nunito').catch(()=>{});
 resize();makeIcons();setQuality(LITE?1:2);showcase();$('play').textContent='Play';$('play').disabled=false;
 if(!location.hash.includes('test'))renderer.setAnimationLoop(frame);
-else window.T={TYPES,kitOf,count,sweepHands:()=>hands,fakeRects:()=>rects,stepNpc,stepBlood,stepPuff,stepChains,lod:()=>[statics.length,world.bodies.length],crowd,limp,pry,chains,pools,heightAt,drawHerd,skel:skeletonize,info:()=>({tris:renderer.info.render.triangles,calls:renderer.info.render.calls}),setQuality,bleed,splatAt,land,clearBlood,setSteps:0,fake:v=>fakeVR=v,panel,setRects:()=>rects,step,render:()=>renderer.render(scene,camera),ents,npcs,joints,hands,P,rig,camera,V,monkey,prop,cart,grab,drop,tear,setTool,setMenu,key,arena,begin,tp,headW,world,phys,moveArms,ripOf,limb,statics,clearAll,setMouse:v=>mouse=v,setTab:i=>{tab=i;drawMenu()},setMode:i=>mode=i,useTool,ray,balloons,links,blast,size,later,moveArms,pushOut};
+else window.T={TYPES,kitOf,count,sweepHands:()=>hands,fakeRects:()=>rects,stepNpc,stepBlood,stepPuff,stepChains,lod:()=>[statics.length,world.bodies.length],crowd,limp,tug:()=>tug,chains,pools,heightAt,drawHerd,skel:skeletonize,info:()=>({tris:renderer.info.render.triangles,calls:renderer.info.render.calls}),setQuality,bleed,splatAt,land,clearBlood,setSteps:0,fake:v=>fakeVR=v,panel,setRects:()=>rects,step,render:()=>renderer.render(scene,camera),ents,npcs,joints,hands,P,rig,camera,V,monkey,prop,cart,grab,drop,tear,setTool,setMenu,key,arena,begin,tp,headW,world,phys,moveArms,ripOf,limb,statics,clearAll,setMouse:v=>mouse=v,setTab:i=>{tab=i;drawMenu()},setMode:i=>mode=i,useTool,ray,balloons,links,blast,size,later,moveArms,pushOut};
 if('serviceWorker'in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
