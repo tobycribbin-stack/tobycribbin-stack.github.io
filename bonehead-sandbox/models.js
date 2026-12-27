@@ -172,12 +172,13 @@ export const vertebra=mergeGeometries([place(tint(new THREE.CylinderGeometry(.01
 export const boneMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48,envMapIntensity:.6,side:THREE.DoubleSide});
 
 /* ---------- blood ---------- */
-export const splatTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),r=(()=>{let s=11;return()=>(s=s*16807%2147483647)/2147483647})();x.fillStyle='#fff';const blob=(X,Y,R)=>{x.beginPath();x.arc(X,Y,R,0,7);x.fill()};
+export const splatTex=(()=>{const c=document.createElement('canvas');c.width=c.height=384;const x=c.getContext('2d');x.scale(3,3);const c0=x,r=(()=>{let s=11;return()=>(s=s*16807%2147483647)/2147483647})();x.fillStyle='#fff';const blob=(X,Y,R)=>{x.beginPath();x.arc(X,Y,R,0,7);x.fill()};
  for(let i=0;i<9;i++){const a=r()*6.28,d=r()*14;blob(64+cos(a)*d,64+sin(a)*d,10+r()*12)}for(let i=0;i<16;i++){const a=r()*6.28,d=26+r()*30,R=1+r()*4.5;blob(64+cos(a)*d,64+sin(a)*d,R);x.lineWidth=R*.8;x.strokeStyle='#fff';if(i%2){x.beginPath();x.moveTo(64,64);x.lineTo(64+cos(a)*d*.8,64+sin(a)*d*.8);x.stroke()}}
  return new THREE.CanvasTexture(c)})();
 export const printTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle=x.fillStyle='#fff';x.lineCap='round';x.beginPath();x.ellipse(64,84,21,24,0,0,7);x.fill();for(const[a,b,e,f,w]of[[48,66,38,30,11],[58,62,55,18,12],[70,62,73,19,12],[80,68,90,32,10],[84,92,106,72,12]]){x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(e,f);x.stroke()}x.globalCompositeOperation='destination-out';let s=5;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<90;i++){x.globalAlpha=r()*.8;x.beginPath();x.arc(r()*128,r()*128,r()*4,0,7);x.fill()}x.globalAlpha=1;x.globalCompositeOperation='destination-over';x.fillStyle='#000';x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
-export const bloodMat=new THREE.MeshStandardMaterial({color:0x780303,roughness:.16,envMapIntensity:.5});
-export const splatMat=new THREE.MeshStandardMaterial({color:0x5e0202,roughness:.22,envMapIntensity:.35,alphaMap:splatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+export const bloodMat=new THREE.MeshStandardMaterial({color:0x5a0203,roughness:.13,envMapIntensity:.5});
+export const splatMat=new THREE.MeshStandardMaterial({color:0x360100,roughness:.24,envMapIntensity:.12,alphaMap:splatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+export const strandMat=new THREE.MeshStandardMaterial({color:0x3a0103,roughness:.22,envMapIntensity:.45});
 export const capGeo=mergeGeometries([place(G(new THREE.SphereGeometry(1,16,8,0,6.3,0,1.57),0x4a0508),0,0,0,0,0,0,1,.16,1),place(G(new THREE.SphereGeometry(1,16,8,0,6.3,0,1.57),0x4a0508),0,0,0,Math.PI,0,0,1,.16,1)]);
 export const capMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,envMapIntensity:.8});
 export const printMat=splatMat.clone();printMat.alphaMap=printTex;
