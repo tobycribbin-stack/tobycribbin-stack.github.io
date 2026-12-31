@@ -44,3 +44,9 @@ Coins only come from playing. Monsters that follow you do not earn anything.
 ## The Brute and The Smelter
 Full 3D models (`art/brute.glb`, `art/smelter.glb`) with their own idle, walk, run, attack and roar moves. `beasts.js` loads them.
 The Smelter's hands melt into weapons. VR: A spear, B hammers, Y grapple hook, press the same button again for normal hands. Swing the spear and hammers. Hold the right trigger to fire the hook: it pulls you to walls and pulls apes to you, let go to drop. Click the left stick for the sandbox menu and the right stick for the torch. On a computer: 1, 2, 3, then click.
+
+## Jingles and Half-Dead
+Analog horror models (`art/jingles.glb`, `art/halfdead.glb`), loaded by `beasts.js`. Each has three powers on A, B and Y in VR, or 1, 2 and 3 on a computer. Click the left stick for the sandbox menu while playing as them.
+- Jingles: spring punch (6 metres), surprise box (he pops out when an ape comes near), swap places with an ape you point at. His bells jingle when he runs.
+- Half-Dead: play dead (apes ignore him until they are close, then he grabs), lunge, steal an arm (reach further for 30 seconds). He leaves a blood trail.
+The code is the block marked JINGLES AND HALF-DEAD in `game.js`. Wait times are the `AB.cd[...]=` numbers, in seconds.
