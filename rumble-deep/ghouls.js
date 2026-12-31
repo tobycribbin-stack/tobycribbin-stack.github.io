@@ -11,14 +11,20 @@ const X={cone:{lean:.8},thorn:{lean:1},slab:{lean:.9},doll:{lean:.55},root:{lean
   D[id]={...j,...X[id],geo,mat};}));}
 /* a loose hand and forearm, for playing as this monster */
 export function beastArm(id,s){const d=D[id];if(!d)return null;const k=s<0&&d.geo.foL?'L':d.geo.foR?'R':'L',g=new THREE.Group(),f=new THREE.Mesh(d.geo['fo'+k],d.mat),h=new THREE.Mesh(d.geo['ha'+k],d.mat);f.position.y=d['L2'+k];g.add(f,h);if(s<0&&k==='R')g.scale.x=-1;g.rotation.x=PI/2;const o=new THREE.Group();o.add(g);return o;}
+const DN=V3(0,-1,0),a1=V3(),a2=V3(),a3=V3(),a4=V3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),q3=new THREE.Quaternion();
+/* bend one arm so its wrist lands on T (body space). k blends from the current pose */
+function solve(A,T,k){const S=A.u.position,d=a1.subVectors(T,S);let L=d.length()||.01;d.divideScalar(L);const F=A.l1+A.l2,st=Math.max(1,L/F);const l=Math.min(L,F*.999),x=clamp((A.l1*A.l1-A.l2*A.l2+l*l)/(2*l),-A.l1,A.l1),h=Math.sqrt(Math.max(0,A.l1*A.l1-x*x));const pole=a2.set(A.s*.8,.25,.75);pole.addScaledVector(d,-pole.dot(d)).normalize();
+ const E=a3.copy(d).multiplyScalar(x).addScaledVector(pole,h),W=a4.copy(d).multiplyScalar(l).sub(E).normalize();q1.setFromUnitVectors(DN,E.normalize());q2.setFromUnitVectors(DN,W);q3.copy(q1).invert().multiply(q2);if(A.m<0)q3.set(q3.x,-q3.y,-q3.z,q3.w);A.u.quaternion.slerp(q1,k);A.f.quaternion.slerp(q3,k);A.u.scale.y=lerp(1,st,k);}
 function rig(id){const d=D[id],g=new THREE.Group(),B=new THREE.Group();g.add(B);const hover=d.hover||d.low+.16,M=k=>new THREE.Mesh(d.geo[k],d.mat);B.add(M('body'));const H=new THREE.Group();H.position.set(d.head[0],d.head[1],d.hz||-.045);H.add(M('head'));B.add(H);const eye=new THREE.Object3D();eye.position.set(d.fc[0],d.fc[1],0);H.add(eye);
  // +x is the left side of the picture
- const arms=[-1,1].map(s=>{const own=s>0?'L':'R',k=d.geo['up'+own]?own:'R',mir=k!==own,u=new THREE.Group(),f=new THREE.Group(),h=new THREE.Group(),w=new THREE.Group();const sh=d['sh'+k];u.position.set(mir?-sh[0]:sh[0],sh[1],0);f.position.y=-d['L1'+k];h.position.y=-d['L2'+k];w.add(M('up'+k));f.add(M('fo'+k));h.add(M('ha'+k));if(mir)w.scale.x=-1;f.add(h);w.add(f);u.add(w);B.add(u);return{u,f,h,s,m:mir?-1:1};});
- let ph=0,rg=0;return{g,H,arms,face:eye,eye:hover+d.head[1]+d.fc[1],tick(t,dt,sp,rage=0){rg=lerp(rg,rage?1:0,Math.min(1,dt*5));const r=rg;ph+=sp*dt*1.5;const a=clamp(sp/4,0,1);
-  B.position.y=hover+Math.abs(Math.sin(ph))*.12*a+Math.sin(t*1.3)*.03;B.rotation.x=-(.05+.34*a)*d.lean-r*.12;B.rotation.z=Math.sin(ph)*.08*a;
+ const arms=[-1,1].map(s=>{const own=s>0?'L':'R',k=d.geo['up'+own]?own:'R',mir=k!==own,u=new THREE.Group(),f=new THREE.Group(),h=new THREE.Group(),w=new THREE.Group();const sh=d['sh'+k];u.position.set(mir?-sh[0]:sh[0],sh[1],0);f.position.y=-d['L1'+k];h.position.y=-d['L2'+k];w.add(M('up'+k));f.add(M('fo'+k));h.add(M('ha'+k));if(mir)w.scale.x=-1;f.add(h);w.add(f);u.add(w);B.add(u);return{u,f,h,s,m:mir?-1:1,l1:d['L1'+k],l2:d['L2'+k]};});
+ const inv=new THREE.Matrix4(),tv=V3();let ph=0,rg=0;return{g,H,arms,face:eye,reach(l,r){g.updateMatrixWorld(true);inv.copy(B.matrixWorld).invert();for(const A of arms){solve(A,tv.copy(A.s<0?l:r).applyMatrix4(inv),1);A.h.rotation.set(-.35,0,0);}},eye:hover+d.head[1]+d.fc[1],tick(t,dt,sp,rage=0){rg=lerp(rg,rage?1:0,Math.min(1,dt*5));const r=rg;ph+=sp*dt*1.25;const a=clamp(sp/3,0,1);
+  B.position.y=lerp(hover,Math.min(hover*.8,1.35),a)+Math.abs(Math.cos(ph))*.1*a+Math.sin(t*1.3)*.03;B.rotation.x=-(.05+.34*a)*d.lean-r*.12;B.rotation.z=Math.sin(ph)*.08*a;
   for(const{u,f,h,s,m}of arms){const p=ph+(s>0?PI:0),w=Math.sin(p);let ux=.06+w*.95*a+.25*a,uz=s*(.05+.12*a),fx=.1+Math.max(0,-Math.cos(p))*.75*a,fz=0;
    if(d.raise){const k=1-a*.35;ux=lerp(ux,.05,k);uz=lerp(uz,s*.5,k);fz=s*2.0*k;fx=lerp(fx,.08,k);}
    ux=lerp(ux,1.5+Math.sin(t*13+s)*.22,r*.8);uz=lerp(uz,s*.16,r);fx=lerp(fx,.25+Math.sin(t*11+s*2)*.2,r);fz=lerp(fz,0,r);u.rotation.set(ux,0,uz);f.rotation.set(fx,0,fz*m);h.rotation.set(.05+Math.sin(t*1.7+s)*.12-r*.5,0,Math.sin(t*1.1+s)*.06);}
+  for(const A of arms)A.u.scale.y=1;
+  if(a>.05){B.updateMatrix();inv.copy(B.matrix).invert();for(const A of arms){const p=ph+(A.s>0?PI:0);if(r>.6&&A.s>0)continue;solve(A,tv.set(A.s*(Math.abs(A.u.position.x)+.16),.1+Math.max(0,Math.cos(p))*.5,-.25-Math.sin(p)*.8).applyMatrix4(inv),Math.min(1,a*1.6));A.h.rotation.x=-.5*a;}}
   const tw=(q,k,v)=>Math.sin(t*q)>k?v:0;
   if(id==='cone')H.rotation.set(-r*.35,Math.sin(t*.5)*.22*(1-r),Math.sin(t*.8)*.1+tw(31,.94,.22)-r*.12);
   else if(id==='thorn'){H.rotation.set(Math.sin(t*1.1)*.06-r*.12,Math.sin(t*.7)*.25*(1-r),Math.sin(t*2.7)*.05+tw(23,.93,-.2));H.scale.y=1+r*(.08+Math.sin(t*21)*.05);}
