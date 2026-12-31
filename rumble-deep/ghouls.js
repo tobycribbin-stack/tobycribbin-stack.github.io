@@ -1,7 +1,7 @@
-// The five hunters. Every part is cut straight out of the player's own pictures (art/*.webp) and inflated into 3D (art/*.bin).
+// The eight hunters. Every part is cut straight out of the player's own pictures (art/*.webp) and inflated into 3D (art/*.bin).
 import {THREE,V3,clamp,lerp,envMap} from './core.js';
-const PI=Math.PI,IDS=['cone','thorn','slab','doll','root'],D={},base=new URL('./art/',import.meta.url);
-const X={cone:{lean:.8},thorn:{lean:1},slab:{lean:.9},doll:{lean:.55},root:{lean:.6,raise:1,hz:-.42,hover:1.72}};
+const PI=Math.PI,IDS=['cone','thorn','slab','doll','root','sack','quill','sun'],D={},base=new URL('./art/',import.meta.url);
+const X={cone:{lean:.8},thorn:{lean:1},slab:{lean:.9},doll:{lean:.55},sack:{lean:.8},quill:{lean:.9},sun:{lean:.6},root:{lean:.6,raise:1,hz:-.42,hover:1.72}};
 {const J=await(await fetch(new URL('monsters.json',base))).json();
  await Promise.all(IDS.map(async id=>{const j=J[id],[buf,map]=await Promise.all([fetch(new URL(id+'.bin',base)).then(r=>r.arrayBuffer()),new THREE.TextureLoader().loadAsync(new URL(id+'.webp',base).href)]);
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;const P=new Int16Array(buf,0,j.nv*3),T=new Int16Array(buf,j.nv*6,j.nv*2),I=new Uint16Array(buf,j.nv*10,j.ni),geo={};
@@ -29,6 +29,9 @@ function rig(id){const d=D[id],g=new THREE.Group(),B=new THREE.Group();g.add(B);
   if(id==='cone')H.rotation.set(-r*.35,Math.sin(t*.5)*.22*(1-r),Math.sin(t*.8)*.1+tw(31,.94,.22)-r*.12);
   else if(id==='thorn'){H.rotation.set(Math.sin(t*1.1)*.06-r*.12,Math.sin(t*.7)*.25*(1-r),Math.sin(t*2.7)*.05+tw(23,.93,-.2));H.scale.y=1+r*(.08+Math.sin(t*21)*.05);}
   else if(id==='slab')H.rotation.set(-r*.15,Math.round(Math.sin(t*.7)*3)/3*.3*(1-r),Math.sin(t*9)*.02+r*Math.sin(t*26)*.05),H.position.y=d.head[1]+Math.max(0,Math.sin(t*(2+r*14)))*(.015+r*.06);
+  else if(id==='sack')H.rotation.set(-r*.2,Math.sin(t*.5)*.2*(1-r),Math.sin(t*1.1)*.16+tw(19,.95,.35));
+  else if(id==='quill'){H.rotation.set(Math.sin(t*1.9)*.07-r*.2,Math.sin(t*.8)*.4*(1-r),tw(27,.94,.2));B.scale.x=1+r*(.06+Math.sin(t*24)*.03);}
+  else if(id==='sun')H.rotation.set(-r*.1,Math.sin(t*.45)*.15*(1-r),t*(r?2.6:0)%(PI*2)*r+Math.sin(t*.7)*.12*(1-r)),H.scale.setScalar(1+Math.sin(t*2.2)*.02+r*.1);
   else if(id==='doll')H.rotation.set(-r*.12,Math.sin(t*.4)*.22*(1-r),(Math.sin(t*.45)>.5?.26:-.04)+tw(41,.96,.18));
   else{H.rotation.set(Math.sin(t*.9)*.08,Math.sin(t*.6)*.2*(1-r),Math.sin(t*.7)*.18);H.scale.setScalar(1+r*.12+Math.sin(t*2)*.012);H.position.z=d.hz-r*.15;}}};}
 export const GHOULS=Object.fromEntries(IDS.map(i=>[i,()=>rig(i)]));
