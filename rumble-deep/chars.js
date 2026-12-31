@@ -1,7 +1,6 @@
 // Characters: the crystal apes, cosmetics, monsters, Old Gnash
-import {GHOULS,beastArm as picArm} from './ghouls.js';
-import {BEASTS,sculptArm} from './beasts.js';
-export const beastArm=(id,s)=>BEASTS[id]?sculptArm(id,s):picArm(id,s);
+import {GHOULS,beastArm} from './ghouls.js';
+export {beastArm};
 import {THREE,V3,G,Batch,sculpt,smin,ell,caps,furMat,STYLE,U,propMat,metalMat,gemMat,softMat,glow,clamp,lerp,noise,fbm,puff,rnd,isQuest,rng32} from './core.js';
 const PI=Math.PI,UP=V3(0,1,0),SKIN=0x3b3444,SKIN2=0x6d6076;
 
@@ -198,10 +197,8 @@ export const MONS=[
  {id:'tangle',name:'Tangle',price:225000,r:4,d:'Kills the lights and grabs from far away',sp:6.8,ai:.98,dark:1,reach:2.3,how:'The lights die near it, and its arms are long.'},
  {id:'hat',name:'The Drifter',price:350000,r:4,d:'Silent. Stands still, then sprints',sp:7,ai:1.08,quiet:1,still:1,reach:2.2,how:'He stands still in the dark without a sound. Then he runs.'},
  {id:'crook',name:'Mr Crook',price:500000,r:4,d:'Very fast when nobody is looking',sp:7.2,ai:1.45,shy:1,quiet:1,how:'He only moves when nobody looks at him, and you will not hear him.'},
- {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers. Charges and smashes',sp:7,ai:1.02,burst:1,reach:2.8,how:'He charges, and those hammers reach a very long way.'},
- {id:'brute',name:'The Brute',price:250000,r:4,d:'Huge, buff and really angry',sp:6.7,ai:1.02,reach:2.1,shop:.82,how:'He is massive and his arms are long. Do not get cornered.'},
- {id:'smelter',name:'The Smelter',price:1500000,r:4,d:'Hands melt into a spear, hammers or a grapple hook',sp:6.9,ai:1.04,reach:2.5,morph:1,shop:.84,how:'His hands turn into weapons. He can hook you from far away.'}];
-export function makeMon(id){return BEASTS[id]?BEASTS[id]():GHOULS[id]?GHOULS[id]():gnash();}
+ {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers that smash apes to bits',sp:7,ai:1.02,burst:1,reach:2.8,walk:1,smash:1,how:'One hit from those hammers and you are in pieces. Do not let him get close.'}];
+export function makeMon(id){return GHOULS[id]?GHOULS[id]():gnash();}
 let ballG;export function furBall(id){const f=item('fur',id),n=isQuest?4:8,u={uC1:{value:new THREE.Color(f.c[0])},uC2:{value:new THREE.Color(f.c[1])},uStyle:{value:f.st||0},uLen:{value:.05},uShells:{value:n-1},uDen:{value:90}};ballG||=sculpt([-.25,-.25,-.25],[.25,.25,.25],.03,(x,y,z)=>Math.hypot(x,y,z)-.17,()=>[0x333333,1]);return furPart(ballG,furMat(u),n);}
 /* pickaxes: shaft along +y from the hand, head at top */
 export const PICKS=[{name:'Wooden Pick',dmg:1,price:0,r:0},{name:'Iron Pick',dmg:2,price:300,r:0},{name:'Gold Pick',dmg:4,price:1500,r:1},{name:'Diamond Pick',dmg:8,price:6000,r:2},{name:'Magma Pick',dmg:16,price:18000,r:3},{name:'Void Pick',dmg:35,price:50000,r:4}];
