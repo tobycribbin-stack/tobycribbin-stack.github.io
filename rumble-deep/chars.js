@@ -186,9 +186,11 @@ export const MONS=[
  {id:'thorn',name:'Thornjaw',price:2500,inc:16,r:2,d:'Lunges in sudden bursts',sp:6.4,ai:.92,burst:1,how:'It charges in bursts. Break line around corners.'},
  {id:'sack',name:'Ragsmile',price:4500,inc:28,r:2,d:'Plays dead, then sprints',sp:6.6,ai:1,still:1,how:'It stands still like a scarecrow, then sprints. Move while it is frozen.'},
  {id:'slab',name:'Slabface',price:7000,inc:45,r:2,d:'Slow, with a long reach',sp:5.7,ai:.84,reach:2.5,how:'Slow, but those arms are long.'},
+ {id:'gum',name:'Gumdrop',price:9000,inc:60,r:2,d:'Sniffs you out from far away',sp:6.4,ai:.95,sniff:1,how:'It can smell you from far away. Keep your distance.'},
  {id:'quill',name:'Needlenose',price:11000,inc:75,r:3,d:'Long spikes reach far',sp:6.1,ai:.93,reach:2.2,how:'Its spikes reach a long way. Keep your distance.'},
  {id:'doll',name:'The Wire Doll',price:16000,inc:120,r:3,d:'Moves when nobody is looking',sp:6.9,ai:1.35,shy:1,how:'It only moves when nobody looks at it. Do not blink.'},
  {id:'sun',name:'Sunny',price:25000,inc:200,r:4,d:'Always knows where you are',sp:6.3,ai:.86,track:1,how:'It always knows where you are. Keep moving.'},
+ {id:'pat',name:'Patches',price:30000,inc:260,r:4,d:'Spikes shoot out of his hands',sp:6.5,ai:.93,reach:2.4,spikes:1,walk:1,how:'Spikes shoot out of his hands. Do not let him get close.'},
  {id:'root',name:'Pale Root',price:40000,inc:350,r:4,d:'Lights die around it',sp:6.8,ai:1,dark:1,how:'Your light fails when it is near.'}];
 export function makeMon(id){return GHOULS[id]?GHOULS[id]():gnash();}
 let ballG;export function furBall(id){const f=item('fur',id),n=isQuest?4:8,u={uC1:{value:new THREE.Color(f.c[0])},uC2:{value:new THREE.Color(f.c[1])},uStyle:{value:f.st||0},uLen:{value:.05},uShells:{value:n-1},uDen:{value:90}};ballG||=sculpt([-.25,-.25,-.25],[.25,.25,.25],.03,(x,y,z)=>Math.hypot(x,y,z)-.17,()=>[0x333333,1]);return furPart(ballG,furMat(u),n);}

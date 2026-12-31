@@ -32,3 +32,6 @@ Walking into Be the Monster takes you to a lobby. Either a game is already on (w
 - `places.js` builds the four voting maps: Factory, Backrooms, Canyon and Forest. `MAPS` in `map.js` holds their settings. The cave is used for mining and horror.
 - `art/map1..4.webp` are the pictures on the voting boards.
 - Rounds last 2 minutes. Apes win if anyone survives the clock, the monster wins by killing everyone. There are no exit portals inside these maps, only in the lobby.
+
+## Gumdrop and Patches
+Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. Patches is the only monster that walks with the left joystick. A crouches (apes only notice him when he is right next to them), and the trigger pushes spikes out of that hand. On a computer: right click for spikes, X to crouch.
