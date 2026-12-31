@@ -26,3 +26,8 @@ Talk to Splat in the lobby. Q (or Y on the left controller) opens the menu: play
 - VR arm reach and height: `armP` and `eyeT` in game.js
 - Monster speed, price and tricks: the `MONS` list in chars.js
 - Hats, fur, wings and prices: the `SHOP` list in chars.js
+
+## Be the Monster lobby
+Walking into Be the Monster takes you to a lobby. Either a game is already on (watch it on the big TV, or spectate) or a map vote is open. After each round everyone comes back and votes again. The host runs it; solo, you do.
+- `places.js` builds the four voting maps: Factory, Backrooms, Canyon and Forest. `MAPS` in `map.js` holds their settings. The cave is used for mining and horror.
+- `art/map1..4.webp` are the pictures on the voting boards.
