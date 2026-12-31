@@ -35,3 +35,7 @@ Walking into Be the Monster takes you to a lobby. Either a game is already on (w
 
 ## Gumdrop and Patches
 Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. Patches is the only monster that walks with the left joystick. A crouches (apes only notice him when he is right next to them), and the trigger pushes spikes out of that hand. On a computer: right click for spikes, X to crouch.
+
+## Maps and monsters
+Ten voting maps: Factory, Backrooms (15 x 11 rooms in four zones), Canyon, Forest, Facility, School, Jungle (treehouses, bridges, bouncy leaves) and the scary ones: Asylum, Haunted Mansion, Graveyard. `rooms.js` furnishes the indoor ones, `places.js` builds the rest. Pictures for the vote are `art/map1..10.webp`.
+Coins only come from playing. Monsters that follow you do not earn anything.

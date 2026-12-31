@@ -181,17 +181,23 @@ function gnash(tint=[0x3a2f28,0x120d0b],style=0){const g=new THREE.Group(),n=isQ
  const L=[[.36,.12,-.25,1],[-.36,.12,-.25,1],[.2,-.12,.95,.86],[-.2,-.12,.95,.86]].map(([x,y,z,s])=>{const p=new THREE.Group();p.position.set(x,y,z);p.scale.setScalar(s);p.add(F(gnArm),new THREE.Mesh(claws,softMat));B.add(p);return p;});const face=new THREE.Object3D();face.position.set(0,.05,-.3);H.add(face);const dn=V3(0,-1,0),im=new THREE.Matrix4();let ph=0,jaw=0;
  return{g,H,face,eye:1.75,reach(l,r){g.updateMatrixWorld(true);im.copy(B.matrixWorld).invert();[[1,l],[0,r]].forEach(([i,w])=>{const p=L[i],v=w.clone().applyMatrix4(im).sub(p.position),n=v.length();p.quaternion.setFromUnitVectors(dn,v.divideScalar(n||1));p.scale.set(.8,Math.max(.35,n/1.38),.8);});},tick(t,dt,sp,rage=0){ph+=sp*dt*1.75;const a=clamp(sp/5,0,1);L.forEach((l,i)=>{l.scale.setScalar(i>1?.86:1);l.rotation.y=0;l.rotation.x=Math.sin(ph+[0,PI*.8,PI,PI*.2][i])*.75*a;l.rotation.z=(i%2?-1:1)*.06;});B.position.y=1.42+Math.abs(Math.sin(ph))*.1*a+Math.sin(t*1.4)*.015;B.rotation.x=Math.sin(ph*2)*.05*a;jaw=lerp(jaw,rage?.75+Math.sin(t*19)*.09:.14+Math.sin(t*1.4)*.05,Math.min(1,dt*7));J.rotation.x=-jaw*-1*-1;H.rotation.set(-.05+rage*.2+Math.sin(t*1.1)*.05,Math.sin(t*.7)*.2*(1-rage),Math.sin(t*2.3)*.07*(1-rage)+(Math.sin(t*37)>.97?.25:0));eg.material.opacity=.45+.2*Math.sin(t*6);}};}
 export const MONS=[
- {id:'gnash',name:'Old Gnash',price:0,inc:0,r:1,d:'The scary baboon. Relentless',sp:6.2,ai:1,how:'He hears you sprint. Walk when he is close.'},
- {id:'cone',name:'The Steeple',price:800,inc:5,r:1,d:'Makes no sound at all',sp:6.3,ai:.97,quiet:1,how:'It is silent. No heartbeat will warn you.'},
- {id:'thorn',name:'Thornjaw',price:2500,inc:16,r:2,d:'Lunges in sudden bursts',sp:6.4,ai:.92,burst:1,how:'It charges in bursts. Break line around corners.'},
- {id:'sack',name:'Ragsmile',price:4500,inc:28,r:2,d:'Plays dead, then sprints',sp:6.6,ai:1,still:1,how:'It stands still like a scarecrow, then sprints. Move while it is frozen.'},
- {id:'slab',name:'Slabface',price:7000,inc:45,r:2,d:'Slow, with a long reach',sp:5.7,ai:.84,reach:2.5,how:'Slow, but those arms are long.'},
- {id:'gum',name:'Gumdrop',price:9000,inc:60,r:2,d:'Sniffs you out from far away',sp:6.4,ai:.95,sniff:1,how:'It can smell you from far away. Keep your distance.'},
- {id:'quill',name:'Needlenose',price:11000,inc:75,r:3,d:'Long spikes reach far',sp:6.1,ai:.93,reach:2.2,how:'Its spikes reach a long way. Keep your distance.'},
- {id:'doll',name:'The Wire Doll',price:16000,inc:120,r:3,d:'Moves when nobody is looking',sp:6.9,ai:1.35,shy:1,how:'It only moves when nobody looks at it. Do not blink.'},
- {id:'sun',name:'Sunny',price:25000,inc:200,r:4,d:'Always knows where you are',sp:6.3,ai:.86,track:1,how:'It always knows where you are. Keep moving.'},
- {id:'pat',name:'Patches',price:30000,inc:260,r:4,d:'Spikes shoot out of his hands',sp:6.5,ai:.93,reach:2.4,spikes:1,walk:1,how:'Spikes shoot out of his hands. Do not let him get close.'},
- {id:'root',name:'Pale Root',price:40000,inc:350,r:4,d:'Lights die around it',sp:6.8,ai:1,dark:1,how:'Your light fails when it is near.'}];
+ {id:'gnash',name:'Old Gnash',price:0,r:1,d:'The scary baboon. Relentless',sp:6.2,ai:1,how:'He hears you sprint. Walk when he is close.'},
+ {id:'cone',name:'The Steeple',price:800,r:1,d:'Makes no sound at all',sp:6.3,ai:.97,quiet:1,how:'It is silent. No heartbeat will warn you.'},
+ {id:'thorn',name:'Thornjaw',price:2500,r:2,d:'Lunges in sudden bursts',sp:6.4,ai:.92,burst:1,how:'It charges in bursts. Break line around corners.'},
+ {id:'sack',name:'Ragsmile',price:4500,r:2,d:'Plays dead, then sprints',sp:6.6,ai:1,still:1,how:'It stands still like a scarecrow, then sprints. Move while it is frozen.'},
+ {id:'slab',name:'Slabface',price:7000,r:2,d:'Slow, with a long reach',sp:5.7,ai:.84,reach:2.5,how:'Slow, but those arms are long.'},
+ {id:'gum',name:'Gumdrop',price:9000,r:2,d:'Sniffs you out from far away',sp:6.4,ai:.95,sniff:1,how:'It can smell you from far away. Keep your distance.'},
+ {id:'quill',name:'Needlenose',price:11000,r:3,d:'Long spikes reach far',sp:6.1,ai:.93,reach:2.2,how:'Its spikes reach a long way. Keep your distance.'},
+ {id:'doll',name:'The Wire Doll',price:16000,r:3,d:'Moves when nobody is looking',sp:6.9,ai:1.35,shy:1,how:'It only moves when nobody looks at it. Do not blink.'},
+ {id:'sun',name:'Sunny',price:25000,r:4,d:'Always knows where you are',sp:6.3,ai:.86,track:1,how:'It always knows where you are. Keep moving.'},
+ {id:'pat',name:'Patches',price:30000,r:4,d:'Spikes shoot out of his hands',sp:6.5,ai:.93,reach:2.4,spikes:1,walk:1,how:'Spikes shoot out of his hands. Do not let him get close.'},
+ {id:'root',name:'Pale Root',price:40000,r:4,d:'Lights die around it',sp:6.8,ai:1,dark:1,how:'Your light fails when it is near.'},
+ {id:'wedge',name:'Wedge',price:120000,r:4,d:'Always knows where you are, and he is quick',sp:6.7,ai:.98,track:1,how:'He always knows where you are. Never stop moving.'},
+ {id:'mourn',name:'The Mourner',price:160000,r:4,d:'Silent, and can smell you from far away',sp:6.7,ai:1.02,quiet:1,sniff:1,how:'No heartbeat will warn you, and he can smell you from far away.'},
+ {id:'tangle',name:'Tangle',price:225000,r:4,d:'Kills the lights and grabs from far away',sp:6.8,ai:.98,dark:1,reach:2.3,how:'The lights die near it, and its arms are long.'},
+ {id:'hat',name:'The Drifter',price:350000,r:4,d:'Silent. Stands still, then sprints',sp:7,ai:1.08,quiet:1,still:1,reach:2.2,how:'He stands still in the dark without a sound. Then he runs.'},
+ {id:'crook',name:'Mr Crook',price:500000,r:4,d:'Very fast when nobody is looking',sp:7.2,ai:1.45,shy:1,quiet:1,how:'He only moves when nobody looks at him, and you will not hear him.'},
+ {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers. Charges and smashes',sp:7,ai:1.02,burst:1,reach:2.8,how:'He charges, and those hammers reach a very long way.'}];
 export function makeMon(id){return GHOULS[id]?GHOULS[id]():gnash();}
 let ballG;export function furBall(id){const f=item('fur',id),n=isQuest?4:8,u={uC1:{value:new THREE.Color(f.c[0])},uC2:{value:new THREE.Color(f.c[1])},uStyle:{value:f.st||0},uLen:{value:.05},uShells:{value:n-1},uDen:{value:90}};ballG||=sculpt([-.25,-.25,-.25],[.25,.25,.25],.03,(x,y,z)=>Math.hypot(x,y,z)-.17,()=>[0x333333,1]);return furPart(ballG,furMat(u),n);}
 /* pickaxes: shaft along +y from the hand, head at top */
