@@ -1,0 +1,28 @@
+// The five hunters. Every part is cut straight out of the player's own pictures (art/*.webp) and inflated into 3D (art/*.bin).
+import {THREE,V3,clamp,lerp,envMap} from './core.js';
+const PI=Math.PI,IDS=['cone','thorn','slab','doll','root'],D={},base=new URL('./art/',import.meta.url);
+const X={cone:{lean:.8},thorn:{lean:1},slab:{lean:.9},doll:{lean:.55},root:{lean:.6,raise:1,hz:-.42,hover:1.72}};
+{const J=await(await fetch(new URL('monsters.json',base))).json();
+ await Promise.all(IDS.map(async id=>{const j=J[id],[buf,map]=await Promise.all([fetch(new URL(id+'.bin',base)).then(r=>r.arrayBuffer()),new THREE.TextureLoader().loadAsync(new URL(id+'.webp',base).href)]);
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;const P=new Int16Array(buf,0,j.nv*3),T=new Int16Array(buf,j.nv*6,j.nv*2),I=new Uint16Array(buf,j.nv*10,j.ni),geo={};
+  for(const k in j.parts){const{v:[v0,vn],i:[i0,n]}=j.parts[k],g=new THREE.BufferGeometry(),p=new Float32Array(vn*3),t=new Float32Array(vn*2);for(let q=0;q<vn*3;q++)p[q]=P[v0*3+q]/8000;for(let q=0;q<vn*2;q++)t[q]=T[v0*2+q]/32767;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(t,2));g.setIndex(new THREE.BufferAttribute(I.slice(i0,i0+n),1));g.computeVertexNormals();geo[k]=g;}
+  const mat=new THREE.MeshLambertMaterial({map,side:THREE.DoubleSide,color:id==='root'||id==='doll'?0xb8b8b8:0xf2f2f2});mat.customProgramCacheKey=()=>'pic';
+  mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*.035+rm*(diffuseColor.rgb*.2+.008);');};
+  D[id]={...j,...X[id],geo,mat};}));}
+/* a loose hand and forearm, for playing as this monster */
+export function beastArm(id,s){const d=D[id];if(!d)return null;const k=s<0&&d.geo.foL?'L':d.geo.foR?'R':'L',g=new THREE.Group(),f=new THREE.Mesh(d.geo['fo'+k],d.mat),h=new THREE.Mesh(d.geo['ha'+k],d.mat);f.position.y=d['L2'+k];g.add(f,h);if(s<0&&k==='R')g.scale.x=-1;g.rotation.x=PI/2;const o=new THREE.Group();o.add(g);return o;}
+function rig(id){const d=D[id],g=new THREE.Group(),B=new THREE.Group();g.add(B);const hover=d.hover||d.low+.16,M=k=>new THREE.Mesh(d.geo[k],d.mat);B.add(M('body'));const H=new THREE.Group();H.position.set(d.head[0],d.head[1],d.hz||-.045);H.add(M('head'));B.add(H);const eye=new THREE.Object3D();eye.position.set(d.fc[0],d.fc[1],0);H.add(eye);
+ // +x is the left side of the picture
+ const arms=[-1,1].map(s=>{const own=s>0?'L':'R',k=d.geo['up'+own]?own:'R',mir=k!==own,u=new THREE.Group(),f=new THREE.Group(),h=new THREE.Group(),w=new THREE.Group();const sh=d['sh'+k];u.position.set(mir?-sh[0]:sh[0],sh[1],0);f.position.y=-d['L1'+k];h.position.y=-d['L2'+k];w.add(M('up'+k));f.add(M('fo'+k));h.add(M('ha'+k));if(mir)w.scale.x=-1;f.add(h);w.add(f);u.add(w);B.add(u);return{u,f,h,s,m:mir?-1:1};});
+ let ph=0,rg=0;return{g,H,arms,face:eye,eye:hover+d.head[1]+d.fc[1],tick(t,dt,sp,rage=0){rg=lerp(rg,rage?1:0,Math.min(1,dt*5));const r=rg;ph+=sp*dt*1.5;const a=clamp(sp/4,0,1);
+  B.position.y=hover+Math.abs(Math.sin(ph))*.12*a+Math.sin(t*1.3)*.03;B.rotation.x=-(.05+.34*a)*d.lean-r*.12;B.rotation.z=Math.sin(ph)*.08*a;
+  for(const{u,f,h,s,m}of arms){const p=ph+(s>0?PI:0),w=Math.sin(p);let ux=.06+w*.95*a+.25*a,uz=s*(.05+.12*a),fx=.1+Math.max(0,-Math.cos(p))*.75*a,fz=0;
+   if(d.raise){const k=1-a*.35;ux=lerp(ux,.05,k);uz=lerp(uz,s*.5,k);fz=s*2.0*k;fx=lerp(fx,.08,k);}
+   ux=lerp(ux,1.5+Math.sin(t*13+s)*.22,r*.8);uz=lerp(uz,s*.16,r);fx=lerp(fx,.25+Math.sin(t*11+s*2)*.2,r);fz=lerp(fz,0,r);u.rotation.set(ux,0,uz);f.rotation.set(fx,0,fz*m);h.rotation.set(.05+Math.sin(t*1.7+s)*.12-r*.5,0,Math.sin(t*1.1+s)*.06);}
+  const tw=(q,k,v)=>Math.sin(t*q)>k?v:0;
+  if(id==='cone')H.rotation.set(-r*.35,Math.sin(t*.5)*.22*(1-r),Math.sin(t*.8)*.1+tw(31,.94,.22)-r*.12);
+  else if(id==='thorn'){H.rotation.set(Math.sin(t*1.1)*.06-r*.12,Math.sin(t*.7)*.25*(1-r),Math.sin(t*2.7)*.05+tw(23,.93,-.2));H.scale.y=1+r*(.08+Math.sin(t*21)*.05);}
+  else if(id==='slab')H.rotation.set(-r*.15,Math.round(Math.sin(t*.7)*3)/3*.3*(1-r),Math.sin(t*9)*.02+r*Math.sin(t*26)*.05),H.position.y=d.head[1]+Math.max(0,Math.sin(t*(2+r*14)))*(.015+r*.06);
+  else if(id==='doll')H.rotation.set(-r*.12,Math.sin(t*.4)*.22*(1-r),(Math.sin(t*.45)>.5?.26:-.04)+tw(41,.96,.18));
+  else{H.rotation.set(Math.sin(t*.9)*.08,Math.sin(t*.6)*.2*(1-r),Math.sin(t*.7)*.18);H.scale.setScalar(1+r*.12+Math.sin(t*2)*.012);H.position.z=d.hz-r*.15;}}};}
+export const GHOULS=Object.fromEntries(IDS.map(i=>[i,()=>rig(i)]));
