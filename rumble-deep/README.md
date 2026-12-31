@@ -31,3 +31,4 @@ Talk to Splat in the lobby. Q (or Y on the left controller) opens the menu: play
 Walking into Be the Monster takes you to a lobby. Either a game is already on (watch it on the big TV, or spectate) or a map vote is open. After each round everyone comes back and votes again. The host runs it; solo, you do.
 - `places.js` builds the four voting maps: Factory, Backrooms, Canyon and Forest. `MAPS` in `map.js` holds their settings. The cave is used for mining and horror.
 - `art/map1..4.webp` are the pictures on the voting boards.
+- Rounds last 2 minutes. Apes win if anyone survives the clock, the monster wins by killing everyone. There are no exit portals inside these maps, only in the lobby.

@@ -251,12 +251,14 @@ export function buildDeep(s,mp=0){mapId=mp;TH=MAPS[mp]||MAPS[0];solids.length=0;
  finishDeep(b,m,e);
  for(let r=0;r<MR;r++)for(let c=0;c<MC;c++){if(c===ST.c&&r===ST.r)continue;const n=R()<.8?(R()<.5?2:1):0;for(let k=0;k<n;k++){const u=biome(cellX(c)),w=R();let t=u<.4?(w<.34?0:w<.6?1:w<.82?2:w<.95?3:4):u<.7?(w<.16?1:w<.36?2:w<.6?3:w<.82?4:w<.97?5:6):(w<.18?3:w<.42?4:w<.68?5:w<.9?6:7);const a=R()*7;const h=hit(V3(cellX(c),MY+.7,cellZ(r)),V3(Math.cos(a),0,Math.sin(a)),deepAir,5);ore(t,h.p.x+h.n.x*.35,h.p.z+h.n.z*.35,R());}}
 }
-function finishDeep(b,m,e){
+function finishDeep(b,m,e){const cave=!TH.st;/* Be the Monster maps have no way out: you survive */
+ if(cave){
  // launch pad
  m.add(G.cyl,0x3a3a50,{p:[0,MY+.06,0],s:[1.6,.12,1.6]});e.add(G.tor(1.5,.07,PI*2,40),0x4fd0ff,{p:[0,MY+.13,0],r:[PI/2,0,0],glow:3});for(let i=0;i<3;i++)e.add(G.cone5,0x4fd0ff,{p:[Math.cos(i*2.1)*.7,MY+.14,Math.sin(i*2.1)*.7],s:[.24,.1,.24],glow:2});
  const pb=beam(1.35,1.35,9,0x4fd0ff,.2);pb.position.set(0,MY+4.5,0);deep.add(pb);
- const M_=[b.mesh(propMat),m.mesh(TH.st?propMat:metalMat),e.mesh(gemMat)];if(TH.self)for(const q of M_.slice(0,2))selfLit(q.geometry,TH.self);deep.add(...M_);
+ }
+ for(const[q,mt,own]of[[b,propMat,1],[m,TH.st?propMat:metalMat,1],[e,gemMat,0]]){if(!q.l.length)continue;const o=q.mesh(mt);if(TH.self&&own)selfLit(o.geometry,TH.self);deep.add(o);}
  /* exits: one beside the launch pad, more out in the maze */
- for(const[c,r_]of[[ST.c,ST.r],[4,1],[4,5],[7,3]]){const cx=cellX(c),cz=cellZ(r_);let b_=null;for(let k=0;k<16;k++){const a=PI/4+k*PI/8,q=c===ST.c&&r_===ST.r?3.1:1.5,x=cx+Math.cos(a)*q,z=cz+Math.sin(a)*q,v=deepAir(x,MY+1.1,z)-(k%4?.5:0);if(!b_||v>b_[0])b_=[v,x,z];}portal(deep,V3(b_[1],MY,b_[2]),Math.atan2(cx-b_[1],cz-b_[2]),0x5dffb0,'EXIT','leave',1.7);}
+ if(cave)for(const[c,r_]of[[ST.c,ST.r],[4,1],[4,5],[7,3]]){const cx=cellX(c),cz=cellZ(r_);let b_=null;for(let k=0;k<16;k++){const a=PI/4+k*PI/8,q=c===ST.c&&r_===ST.r?3.1:1.5,x=cx+Math.cos(a)*q,z=cz+Math.sin(a)*q,v=deepAir(x,MY+1.1,z)-(k%4?.5:0);if(!b_||v>b_[0])b_=[v,x,z];}portal(deep,V3(b_[1],MY,b_[2]),Math.atan2(cx-b_[1],cz-b_[2]),0x5dffb0,'EXIT','leave',1.7);}
 }
 function ore(t,x,z,k){const g=new THREE.Mesh(oreG(t),propMat);g.userData.ore=1;g.position.set(x,MY+.36,z);g.rotation.y=k*6;g.scale.setScalar(.9+k*.3);deep.add(g);ores.push({g,t,x,z,hp:ORE[t].hp,max:ORE[t].hp,s:.9+k*.3,alive:true,i:ores.length,back:0});}
