@@ -39,3 +39,7 @@ Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. 
 ## Maps and monsters
 Ten voting maps: Factory, Backrooms (15 x 11 rooms in four zones), Canyon, Forest, Facility, School, Jungle (treehouses, bridges, bouncy leaves) and the scary ones: Asylum, Haunted Mansion, Graveyard. `rooms.js` furnishes the indoor ones, `places.js` builds the rest. Pictures for the vote are `art/map1..10.webp`.
 Coins only come from playing. Monsters that follow you do not earn anything.
+
+## The Brute and The Smelter
+Full 3D models (`art/brute.glb`, `art/smelter.glb`) with their own idle, walk, run, attack and roar moves. `beasts.js` loads them.
+The Smelter's hands melt into weapons. VR: A spear, B hammers, Y grapple hook, press the same button again for normal hands. Swing the spear and hammers. Hold the right trigger to fire the hook: it pulls you to walls and pulls apes to you, let go to drop. Click the left stick for the sandbox menu and the right stick for the torch. On a computer: 1, 2, 3, then click.
