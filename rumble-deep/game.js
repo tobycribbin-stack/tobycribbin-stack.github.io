@@ -142,7 +142,7 @@ function vrHands(dt,stick,was){placeRig();const D=Math.max(dt,.004),sp=Math.hypo
   const lp=armP(h);if(H_.n)hv[h].lerp(vB.subVectors(lp,hl[h]).divideScalar(D).applyQuaternion(rig.quaternion),1-Math.exp(-dt*45));else hv[h].set(0,0,0);hl[h].copy(lp);
   if(stick||busy(h)){H_.p.copy(c);H_.t=false;H_.n=0;continue;}
   if(!H_.n||H_.p.distanceTo(c)>(H_.t?1.5:2.5)||inside(H_.p,.005)){/* start from the head, so a hand can never begin inside the floor or a wall */vB.copy(camera.position).applyQuaternion(rig.quaternion).add(rig.position);sweep(vB,c,vA);H_.p.copy(vA);H_.t=false;H_.n=1;}
-  if(!sweep(H_.p,c,vA))continue;const k=co[h].subVectors(vA,c);H_.floor=vA.y<fl+.16;if(H_.floor){if(hv[h].y>-.3)k.y=0;/* sliding forward for the next stroke */
+  if(!sweep(H_.p,c,vA))continue;const k=co[h].subVectors(vA,c);H_.floor=vA.y<fl+.16;if(H_.floor){if(hv[h].y>-.7)k.y=0;/* small wobbles of a resting hand do nothing */if(sp<.8&&Math.hypot(hv[h].x,hv[h].z)<.6){k.x=k.z=0;H_.slip=true;}/* sliding forward for the next stroke */
     if(ahead&&sp>.7&&k.x*P.vel.x+k.z*P.vel.z<0&&!still){k.x=k.z=0;H_.slip=true;}}
   hits.push(h);}
  if(hits.length===2){const A=co.L,B=co.R;if(hs.L.floor&&hs.R.floor&&A.x*B.x+A.z*B.z<0){let x=P.vel.x,z=P.vel.z;if(sp<=.7||!ahead){x=fw.x;z=fw.z;}const w=A.x*x+A.z*z<B.x*x+B.z*z?'L':'R';co[w].x=co[w].z=0;hs[w].slip=true;}}
@@ -150,6 +150,7 @@ function vrHands(dt,stick,was){placeRig();const D=Math.max(dt,.004),sp=Math.hypo
  if(vC.lengthSq()>1e-9){if(vC.length()>.7)vC.setLength(.7);shove(vC);placeRig();}
  let push=false,wall=false,touch=false;for(const h of['L','R']){const H_=hs[h],c=armW(h);if(!c||stick||busy(h))continue;if(H_.slip||(H_.floor&&!H_.push)){vB.set(c.x,Math.max(H_.p.y,c.y),c.z);if(!inside(vB,.03))H_.p.copy(vB);}const hit=sweep(H_.p,c,vA)||H_.push;if(hit&&!H_.t&&hv[h].length()>.6){buzz(h,.35,18);sfx.step();}H_.p.copy(vA);H_.t=hit;touch||=hit;if(hit&&!H_.slip&&(H_.push||!H_.floor))push=true;else if(H_.push&&co[h].y>0)push=true;if(hit&&!H_.floor)wall=true;}
  vA.subVectors(P.pos,was).divideScalar(D);if(vA.length()>16)vA.setLength(16);hist.push({v:vA.clone(),d:D});let T=0;for(let i=hist.length;i--;){T+=hist[i].d;if(T>.075){hist.splice(0,i);break;}}
+ if(push&&!still)P.pushT=.2;if(still)P.pushT=0;
  if(push){vB.set(0,0,0);let w=0;for(const q of hist){vB.addScaledVector(q.v,q.d);w+=q.d;}vB.divideScalar(w||1);const l=vB.length(),m=isMon(),mx=m?8.6:8;if(l>.4){const up=vB.y>.5;vB.x*=1.4;vB.z*=1.4;vB.y*=up?1.45:1;const f=Math.hypot(vB.x,vB.z);if(f>mx){vB.x*=mx/f;vB.z*=mx/f;}vB.y=Math.min(vB.y,m?9:7.8);
    /* a stroke adds to your run, it never slows it unless you really pull against it */
    if(!wall){const d=(vB.x*P.vel.x+vB.z*P.vel.z)/(sp||1);if(d>0&&d<sp&&!still){vB.x=P.vel.x;vB.z=P.vel.z;}if(!up)vB.y=P.ground?0:Math.max(vB.y,P.vel.y);}
@@ -168,9 +169,9 @@ function move(dt){
  if(P.fly){const f=P.fly;f.t+=dt/f.d;const k=Math.min(1,f.t),e=k*k*(3-2*k);P.pos.lerpVectors(f.a,f.b,e);P.pos.y+=Math.sin(k*PI)*f.h;if(Math.random()<.6)puff(P.pos,[0x4fd0ff,0xffffff],{sp:1,size:.05,g:3,hot:2});if(k>=1){P.fly=null;P.vel.set(0,0,0);}return;}
  if(P.ride){P.pos.copy(P.ride.g.position).add(V3(0,-.45,0));P.vel.set(0,0,0);if(K.Space||xr&&pads().j){P.ride=null;P.vel.set(0,5,0);}return;}
  let mx=0,mz=0,j=0;const mon_=isMon();
- if(xr){const i=pads(),y=new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()),'YXZ').y,s=Math.sin(y),c=Math.cos(y);mx=s*i.mz+c*i.mx;mz=c*i.mz-s*i.mx;turnT-=dt;if(Math.abs(i.t)>.7&&turnT<0){turnT=.28;rig.rotation.y-=Math.sign(i.t)*PI/6;hs.L.n=hs.R.n=0;}calib(dt);_o.set(camera.position.x-lastHead.x,0,camera.position.z-lastHead.z);lastHead.copy(camera.position);if(_o.length()<.4)P.pos.add(_o.applyQuaternion(rig.quaternion));j=i.j;if(i.b&&!bL)torch=!torch;bL=i.b;if(i.y&&!yL&&SB.on)openP('sand');yL=i.y;if(i.x&&!xL)Voice.mute();xL=i.x;P.spr=Math.hypot(mx,mz)>.85;}
+ if(xr){const i=pads(),y=new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()),'YXZ').y,s=Math.sin(y),c=Math.cos(y);/* no joystick running: only your hands move you. The right stick still turns */turnT-=dt;if(Math.abs(i.t)>.7&&turnT<0){turnT=.28;rig.rotation.y-=Math.sign(i.t)*PI/6;hs.L.n=hs.R.n=0;}calib(dt);_o.set(camera.position.x-lastHead.x,0,camera.position.z-lastHead.z);lastHead.copy(camera.position);if(_o.length()<.4)P.pos.add(_o.applyQuaternion(rig.quaternion));j=i.j;if(i.b&&!bL)torch=!torch;bL=i.b;if(i.y&&!yL&&SB.on)openP('sand');yL=i.y;if(i.x&&!xL)Voice.mute();xL=i.x;P.spr=Math.hypot(P.vel.x,P.vel.z)>5;P.glide=P.pushT>0?(P.pushT-=dt,1.5):12;}
  else{P.yaw+=((K.ArrowLeft||0)-(K.ArrowRight||0))*dt*2.2;P.pitch=clamp(P.pitch+((K.ArrowUp||0)-(K.ArrowDown||0))*dt*1.6,-1.5,1.5);const f=(K.KeyW||0)-(K.KeyS||0),r=(K.KeyD||0)-(K.KeyA||0),l=Math.hypot(f,r)||1;mx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*r)/l;mz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*r)/l;j=K.Space;P.spr=!!((K.ShiftLeft||K.ShiftRight)&&(f||r)&&!P.tired);if(P.spr)P.stam-=dt*(mon_?15:H.on?22:11);else P.stam+=dt*20;P.stam=clamp(P.stam,0,100);if(P.stam===0)P.tired=true;if(P.stam>30)P.tired=false;}
- const sp=mon_?mon(curB()).sp*(P.spr?1.16:.92):xr?(P.spr?6.6:4.6):P.spr?(H.on?6.7:8.2):4.7,stick=!xr||Math.hypot(mx,mz)>.15,k=1-Math.exp(-dt*(stick?(P.ground?13:3.4):P.ground?(xr?1.5:5.5):.2));
+ const sp=mon_?mon(curB()).sp*(P.spr?1.16:.92):P.spr?(H.on?6.7:8.2):4.7,stick=!xr||Math.hypot(mx,mz)>.15,k=1-Math.exp(-dt*(stick?(P.ground?13:3.4):P.ground?(xr?P.glide:5.5):.2));
  P.vel.x+=(mx*sp-P.vel.x)*k;P.vel.z+=(mz*sp-P.vel.z)*k;P.vel.y-=(xr?12:22)*dt;
  if(j&&(P.ground||(xr&&P.touch&&P.vel.y<2))&&!(P.jh>0)){P.vel.y=xr?7:8.4;P.ground=false;P.jh=.22;sfx.step();}P.jh=(P.jh||0)-dt;const jet=S.wear.back==='jet'&&!mon_;let fire=0;if(jet&&j&&!P.ground&&P.jh<0&&P.fuel>0){P.vel.y=Math.min(P.vel.y+48*dt,6.5);P.fuel-=dt*.42;fire=1;if(Math.random()<.3)nz(.12,.25,500,.6);}if(P.ground)P.fuel=Math.min(1,P.fuel+dt*1.6);if(jet)me.items.back.userData.fire=fire;
  const was0=P.pos.clone();
@@ -178,7 +179,7 @@ function move(dt){
  for(let s=0;s<steps;s++){P.pos.x+=P.vel.x*h;P.pos.z+=P.vel.z*h;collide(P.pos);const py=P.pos.y;P.pos.y+=P.vel.y*h;const f=floorAt(P.pos.x,py,P.pos.z);
   if(P.vel.y<=0&&P.pos.y<=f){P.pos.y=f;P.ground=true;P.vel.y=0;}
   else if(P.vel.y>0&&(W.air(P.pos.x,P.pos.y+HT+.1,P.pos.z)<.1||(py>-1&&W.boxes.some(b=>P.pos.x>b.x0&&P.pos.x<b.x1&&P.pos.z>b.z0&&P.pos.z<b.z1&&py+HT<=b.y0&&P.pos.y+HT>b.y0)))){P.pos.y=py;P.vel.y=0;}}
- if(xr)vrHands(dt,Math.hypot(mx,mz)>.15,was0);
+ if(xr){vrHands(dt,false,was0);if(P.ground&&!(P.pushT>0)&&Math.hypot(P.vel.x,P.vel.z)<.35)P.vel.x=P.vel.z=0;}
  if(P.ground&&!was&&fall<-7){shake=Math.min(.5,-fall*.02);sfx.brk();puff(P.pos,[0x8a7a9a,0x5a5070],{n:14,sp:2.4,size:.07,hot:1,spread:.3});}
  for(const p of W.pads)if(P.vel.y<=0&&P.pos.y<p.y+.1&&P.pos.y>p.y-1.1&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<p.r+.25&&P.pos.y>-1){P.vel.y=p.v;P.pos.y=Math.max(P.pos.y,p.y);p.k=1;P.ground=false;sfx.bounce();puff(P.pos,[0xffffff,0xff9ad8,0x9af0ff],{n:16,sp:3,size:.05,hot:2});}
  const L=W.gates.lava;if(P.pos.y<.15&&P.pos.y>-1&&Math.hypot(P.pos.x-L.x,P.pos.z-L.z)<L.r){P.vel.set(-L.x*.35,14,-L.z*.35);P.ground=false;sfx.boom();toast('HOT HOT HOT!','#ff7a2a',1200);puff(P.pos,[0xff3a08,0xffa21a],{n:30,sp:5,size:.09,hot:3});shake=.3;}
