@@ -61,3 +61,14 @@ Votes go through every map before one comes back, and MORE MAPS in the lobby sho
 
 ## New versions
 Change the number in `version.json` with every upload. The page asks for it first and loads every file with that number, so nobody plays old files. The number shows on the menu and when VR starts. A new .js file must be added to the list in index.html.
+
+## HORRIFIC (shooting mode)
+
+- `horrific.js` holds everything: the lobby, both arenas, guns, levels, bots and matches. Go through the red HORRIFIC portal in the lobby.
+- Three NPCs start a match: War (4 against 4, first to 30), 1v1 (first to 5), 2v2 (first to 12). Friends standing in the HORRIFIC lobby join, bots fill the other places.
+- Guns, prices and the level each one needs are in `GUNS`. Coins and XP are in `PAY`.
+- VR: right trigger shoots, A reloads, Y swaps guns. Computer: click, R, Q.
+
+## Ranks
+
+- `RANKS` in game.js. Only a fingerprint of each secret code is stored, never the code. Players type theirs on the RANK tab of the lobby computer.

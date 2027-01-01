@@ -2,12 +2,12 @@
 import {THREE,V3,G,Batch,sign,propMat,metalMat,gemMat,isQuest,clamp,U} from './core.js';
 import {Ape,SHOP,RAR,MONS,item,makeItem,makeMon} from './chars.js';
 const PI=Math.PI,CW=1536,CH=960,PW=1.92,PH=1.2,PER=8;
-export const TABS=[['mon','MONSTERS'],['head','HATS'],['face','FACE'],['hand','HANDS'],['back','BACK'],['fur','FUR'],['trail','TRAILS']];
+export const TABS=[['mon','MONSTERS'],['head','HATS'],['face','FACE'],['hand','HANDS'],['back','BACK'],['hold','IN HAND'],['fur','FUR'],['trail','TRAILS']];
 
 /* ---------- little pictures of every item, drawn once each ---------- */
 const ts=new THREE.Scene(),tc=new THREE.PerspectiveCamera(28,1,.05,40),TN=isQuest?128:192,rt=new THREE.WebGLRenderTarget(TN,TN);ts.fog=new THREE.FogExp2(0,0);
 const pics=new Map(),px=new Uint8Array(TN*TN*4),LUT=new Uint8Array(256).map((_,i)=>Math.round(255*Math.min(1,1.06*Math.pow(i/255,1/2.2))));let lit=false;
-const VIEW={head:[[-.5,.28,-1],[0,.2,0],1.5],face:[[-.45,.12,-1],[0,-.02,-.2],.82],hand:[[.75,.75,-.9],[0,0,-.03],.58],back:[[.45,.25,1],[0,.05,.2],2.5],fur:[[-.35,.1,-1],[0,.72,0],1.75]};
+const VIEW={head:[[-.5,.28,-1],[0,.2,0],1.5],face:[[-.45,.12,-1],[0,-.02,-.2],.82],hand:[[.75,.75,-.9],[0,0,-.03],.58],back:[[.45,.25,1],[0,.05,.2],2.5],hold:[[.9,.35,-.35],[0,.1,-.2],1],fur:[[-.35,.1,-1],[0,.72,0],1.75]};
 /* the same number of lights as the game has, so no material is compiled twice */
 function lights(scene){lit=true;let p=0,s=0;scene.traverse(o=>{if(o.isPointLight)p++;if(o.isSpotLight)s++;});ts.add(new THREE.HemisphereLight(0xffffff,0x6a6080,2.1));const k=new THREE.DirectionalLight(0xfff2e0,2.6);k.position.set(-.6,1,-.9);ts.add(k);for(let i=0;i<p;i++){const l=new THREE.PointLight(0xffffff,0,1);ts.add(l);}for(let i=0;i<s;i++)ts.add(new THREE.SpotLight(0xffffff,0,1));}
 /* how big it is, without the glows and laser beams */
@@ -51,7 +51,7 @@ export function makeWardrobe(D){const{S,W,P,nf,sfx}=D,c=document.createElement('
  w.click=()=>{const uv=w.ray();if(!uv)return false;const b=hitAt(uv);if(b)w.press(b.a);return true;};
  function draw(){const g=c.getContext('2d'),T=(s,x,y,z,col,al='left',max)=>{let q=z;do g.font=`${q}px Bungee, Impact`;while(max&&g.measureText(s).width>max&&(q-=2)>12);g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y);},R=(x,y,a,b,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,a,b,r);g.fill();},H=(x,y,a,b,k)=>w.hits.push({x,y,w:a,h:b,a:k});w.hits=[];
   g.fillStyle='#160f26';g.fillRect(0,0,CW,CH);R(0,0,372,CH,0,'#0e0919');
-  TABS.forEach(([k,l],i)=>{const y=16+i*134,s=w.tab===k;R(16,y,340,122,20,s?'#ffc21a':w.hov==='tab:'+k?'#4a3a78':'#2c2148');T(l,186,y+77,42,s?'#1a1028':'#d8ccff','center',300);H(16,y,340,122,'tab:'+k);});
+  TABS.forEach(([k,l],i)=>{const y=12+i*118,s=w.tab===k;R(16,y,340,108,20,s?'#ffc21a':w.hov==='tab:'+k?'#4a3a78':'#2c2148');T(l,186,y+70,40,s?'#1a1028':'#d8ccff','center',300);H(16,y,340,108,'tab:'+k);});
   T(w.tab==='mon'?'PLAY AS':'WEAR',396,66,46,'#ffffff');T(nf(S.coins)+' COINS',CW-24,66,42,'#ffc21a','right');
   const l=list(),pg=Math.ceil(l.length/PER);w.page=clamp(w.page,0,pg-1);l.slice(w.page*PER,w.page*PER+PER).forEach((i,n)=>{const x=392+(n%4)*284,y=92+(n/4|0)*366,mine=own(w.tab,i.id),eq=on(w.tab,i.id),se=w.sel===i.id,hv=w.hov==='it:'+i.id,rc=RAR[i.r].c;R(x,y,272,354,20,eq?'#1f8a5a':se?'#6a3ad0':hv?'#44346e':'#2a2044');R(x+8,y+8,256,226,14,'#120b20');R(x+8,y+228,256,6,0,rc);
    const im=pics.get(keyOf(w.tab,i.id,S));g.globalAlpha=mine||se?1:.72;if(im)g.drawImage(im,x+25,y+10,222,222);else T('...',x+136,y+130,50,'#5a4a80','center');g.globalAlpha=1;

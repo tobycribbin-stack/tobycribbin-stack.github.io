@@ -28,7 +28,7 @@ export function makeMods(D){const{S,W,P,nf,sfx,puff}=D,q=W.ROOM.x,room=W.rooms.x
  S.mods||=[];S.modOn||=[];/* Speed Boost was taken out of the game: whoever bought it gets the coins back */if(S.mods.includes('speed'))S.coins+=5000;S.mods=S.mods.filter(k=>MODS.some(m=>m.k===k));S.modOn=S.modOn.filter(k=>S.mods.includes(k));
  const M={open:false,panels:[],MODS},own=k=>S.mods.includes(k),on=k=>S.modOn.includes(k);
  /* mods only work while you are an ape */
- M.has=k=>on(k)&&!D.isMon()&&(k!=='fly'||!D.playing());M.arm=()=>M.has('mega')?2.3:M.has('long')?1.5:1;
+ M.has=k=>on(k)&&!D.isMon()&&!D.noMods()&&(k!=='fly'||!D.playing());M.arm=()=>M.has('mega')?2.3:M.has('long')?1.5:1;
  M.toggle=k=>{const m=MODS.find(m=>m.k===k);if(!own(k)){sfx.no();D.toast(`Buy ${m.n} in the Mod Shop: ${nf(m.price)} coins`,'#ffc21a');return;}S.modOn=on(k)?S.modOn.filter(x=>x!==k):[...S.modOn,k];if(on('long')&&on('mega'))S.modOn=S.modOn.filter(x=>x!==(k==='mega'?'long':'mega'));sfx.cell();D.save();D.reset();};
  M.buy=k=>{const m=MODS.find(m=>m.k===k);if(own(k))return M.toggle(k);if(S.coins<m.price){sfx.no();return D.toast(`You need ${nf(m.price-S.coins)} more coins`,'#ff7a7a');}S.coins-=m.price;S.mods.push(k);sfx.buy();M.toggle(k);puff(P.pos.clone().add(V3(0,1.1,0)),[0xffffff,+('0x'+m.c.slice(1)),0xffc21a],{n:60,sp:5,size:.05,hot:2.4,life:1.3});D.title(m.n.toUpperCase(),D.xr()?'is yours! Press A for your mod menu':'is yours! Press M for your mod menu',m.c);D.save();D.hud();};
  /* ---------- the panels on the walls ---------- */
