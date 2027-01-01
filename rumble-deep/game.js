@@ -120,7 +120,7 @@ ct.forEach((c,i)=>{rig.add(c,gp[i]);const l=new THREE.Line(new THREE.BufferGeome
 const aim=c=>{ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).transformDirection(c.matrixWorld);};
 const wc=document.createElement('canvas');wc.width=512;wc.height=256;const wt=new THREE.CanvasTexture(wc);wt.colorSpace=THREE.SRGBColorSpace;const wrist=new THREE.Mesh(new THREE.PlaneGeometry(.24,.12),new THREE.MeshBasicMaterial({map:wt,transparent:true,toneMapped:false,fog:false}));wrist.position.set(0,.08,.04);wrist.rotation.x=-.9;
 function drawWrist(){const g=wc.getContext('2d');g.clearRect(0,0,512,256);g.fillStyle='rgba(14,10,28,.88)';g.beginPath();g.roundRect(0,0,512,256,26);g.fill();g.textAlign='left';const T=(s,y,f,c)=>{g.font=f;g.fillStyle=c;g.fillText(s,22,y);};T(nf(S.coins)+' coins',52,'bold 44px system-ui','#ffc21a');T(PICKS[S.pick].name+'  TNT x'+S.tnt,92,'26px system-ui','#c8bfe6');T(H.on?objective():near?near.l+' (trigger)':'',140,'bold 27px system-ui',H.on?'#ff7a7a':'#5dffb0');if(vrMsg&&vrMsg.t>performance.now())T(vrMsg.m.slice(0,34),188,'bold 27px system-ui',vrMsg.c);if(Net.on)T(`Room ${Net.room}  ${Voice.mic?(Voice.muted?'mic muted':'mic live'):'listening'}`,232,'24px system-ui','#8d7fd0');wt.needsUpdate=true;}
-renderer.xr.addEventListener('sessionstart',()=>{xr=true;third=false;if(state==='menu'){play();if(!Net.on)Net.fillBots();}rig.rotation.set(0,P.yaw,0);camera.position.set(0,0,0);cal.h=cal.t=cal.off=0;lastHead.set(0,0,0);hs.L.n=hs.R.n=0;RC.d=.5;RC.q.length=0;setTimeout(()=>{if(xr)title('SWING YOUR ARMS','Jump: push down with both hands, or press B','#5dffb0');},1800);});
+renderer.xr.addEventListener('sessionstart',()=>{xr=true;third=false;if(state==='menu'){play();if(!Net.on)Net.fillBots();}rig.rotation.set(0,P.yaw,0);camera.position.set(0,0,0);cal.h=cal.t=cal.off=0;lastHead.set(0,0,0);hs.L.n=hs.R.n=0;RC.d=.5;RC.q.length=0;setTimeout(()=>{if(xr)title('SWING YOUR ARMS','Jump: push the floor with one hand or two. B jumps too','#5dffb0');},1800);});
 renderer.xr.addEventListener('sessionend',()=>{xr=false;PN.on=false;vrP.visible=false;P.yaw=rig.rotation.y;rig.rotation.set(0,0,0);resize();menu(true);});
 const pads=()=>{const o={mx:0,mz:0,t:0,j:0,b:0,g:{L:0,R:0}};for(const s of renderer.xr.getSession()?.inputSources||[]){const g=s.gamepad;if(!g)continue;const L=s.handedness==='left';if(L){o.mx=g.axes[2]||0;o.mz=g.axes[3]||0;o.x=g.buttons[4]?.pressed;o.y=g.buttons[5]?.pressed;o.ls=g.buttons[3]?.pressed;}else{o.rs=g.buttons[3]?.pressed;o.t=g.axes[2]||0;o.j=g.buttons[4]?.pressed;o.b=g.buttons[5]?.pressed;}o.g[L?'L':'R']=g.buttons[1]?.pressed;}if(window.G_?.fakeJ)o.j=true;if(window.G_?.fakeT)o.t=window.G_.fakeT;if(window.G_?.fakeM)o.mz=-window.G_.fakeM;return o;};
 const buzz=(h,a,d)=>{for(const s of renderer.xr.getSession()?.inputSources||[])if(s.handedness===(h==='L'?'left':'right'))s.gamepad?.hapticActuators?.[0]?.pulse?.(a,d);};
@@ -141,7 +141,7 @@ function calib(dt){reach(dt);const y=camera.position.y;if(!(y>.25&&y<2.6))return
  EY.s=lerp(EY.s||0,c-.95-Math.min(up,EY.top-.95),1-Math.exp(-dt*9));/* your own head moves are never delayed, only the rest is eased */EY.h=.95+Math.min(up,EY.top-.95)+EY.s;}
 /* the view follows the body through a light filter: small jolts are ironed out, steady running has no lag */
 const vs={p:V3(),v:V3(),l:V3(),t:V3()};
-function smoothView(dt){const D=Math.max(dt,.004);vs.t.subVectors(P.pos,vs.l).divideScalar(D);vs.l.copy(P.pos);if(vs.p.distanceTo(P.pos)>.7||vs.t.length()>25){vs.p.copy(P.pos);vs.v.set(0,0,0);return;}{const soft=P.ground||P.touch,e=1-Math.exp(-dt*(soft?14:24)),ey=1-Math.exp(-dt*(soft?9:26));vs.v.x+=(vs.t.x-vs.v.x)*e;vs.v.z+=(vs.t.z-vs.v.z)*e;vs.v.y+=(vs.t.y-vs.v.y)*ey;vs.p.addScaledVector(vs.v,dt);const k=1-Math.exp(-dt*7),ky=1-Math.exp(-dt*(soft?7:10));vs.p.x+=(P.pos.x-vs.p.x)*k;vs.p.z+=(P.pos.z-vs.p.z)*k;vs.p.y+=(P.pos.y-vs.p.y)*ky;}rig.position.add(vs.t.subVectors(vs.p,P.pos));}
+function smoothView(dt){const D=Math.max(dt,.004);vs.t.subVectors(P.pos,vs.l).divideScalar(D);vs.l.copy(P.pos);if(vs.p.distanceTo(P.pos)>.7||vs.t.length()>25){vs.p.copy(P.pos);vs.v.set(0,0,0);return;}{const soft=P.ground||P.touch,e=1-Math.exp(-dt*60),ey=1-Math.exp(-dt*(soft?9:26));vs.v.x+=(vs.t.x-vs.v.x)*e;vs.v.z+=(vs.t.z-vs.v.z)*e;vs.v.y+=(vs.t.y-vs.v.y)*ey;vs.p.addScaledVector(vs.v,dt);const k=1-Math.exp(-dt*32),ky=1-Math.exp(-dt*(soft?7:10));vs.p.x+=(P.pos.x-vs.p.x)*k;vs.p.z+=(P.pos.z-vs.p.z)*k;vs.p.y+=(P.pos.y-vs.p.y)*ky;}rig.position.add(vs.t.subVectors(vs.p,P.pos));}
 function placeRig(){_o.set(camera.position.x,0,camera.position.z).applyQuaternion(rig.quaternion);rig.position.set(P.pos.x-_o.x,P.pos.y+eyeT()-(isMon()?Math.max(cal.h,camera.position.y)||1.5:camera.position.y||1.5),P.pos.z-_o.z);}
 /* WHERE THE FLOOR IS FOR YOUR ARMS
    Everybody holds their arms at a different height. The game learns how low yours swing and puts the floor just above that (RC.d metres below your eyes),
@@ -155,9 +155,10 @@ function reach(dt){const c=camera.position;if(AN.distanceToSquared(c)>.3)AN.copy
   if(!busy(h)){lo=Math.max(lo,y);sw=Math.max(sw,q.vh);}dn=Math.min(dn,q.vy);if(hs[h].con)hit=true;}
  RC.t+=dt;RC.q.push([RC.t,lo]);while(RC.q.length&&RC.q[0][0]<RC.t-.9)RC.q.shift();let m=0;for(const q of RC.q)m=Math.max(m,q[1]);RC.air=hit?0:RC.air+dt;RC.sw=Math.max(sw,(RC.sw||0)-dt*1.5);if(m<.2||m>1.15||MD.open||WD.cur&&P.pos.distanceTo(WD.cur.p)<1.6)return;/* not while you press a menu */
  const to=clamp(m-.065,RC.min,RC.max),try_=RC.air>.25&&RC.sw>.3;/* swinging at nothing: bring the floor up to your hands, quickly */
- if(to>RC.d){if(dn<.5)RC.d=Math.min(to,RC.d+dt*.45);}else if(try_)RC.d=Math.max(to,RC.d-dt*1.1);else if(RC.sw>.3)RC.d=Math.max(to,RC.d-dt*.15);}
+ if(to>RC.d){if(dn<.5)RC.d=Math.min(to,RC.d+dt*.45);}else if(try_)RC.d=Math.max(to,RC.d-dt*1.1);else if(RC.sw>.3)RC.d=Math.max(to,RC.d-dt*.15);
+ /* hands resting, on your lap say: the floor waits just under them */else if(m>.24)RC.d=Math.max(Math.min(RC.d,clamp(m+.03,.33,RC.max)),RC.d-dt*.3);}
 /* your hand -> the ape's hand. Between your shoulder and RC.d the ape's arm goes all the way down to the floor, however far that really is for you */
-function armP(h){const i=hd[h];if(i===null)return null;const m=isMon(),s0=Math.min(.2,RC.d-.34),A=m||MD.open?1:MD.arm()/* normal arms while the menu is open, so you can press it */,g=(m?2:1.8*A)*clamp(.56/RC.d,1,1.35),gy=m?2:1.75;
+function armP(h){const i=hd[h];if(i===null)return null;const m=isMon(),s0=Math.min(.2,RC.d-.34),A=m||MD.open?1:MD.arm()/* normal arms while the menu is open, so you can press it */,g=RUN.gain*A*clamp(.56/RC.d,1,1.4),gy=m?2:1.75;
  _s.copy(AN);_s.y-=s0;const v=gp[i].position.clone().sub(_s),dn=-v.y,c=Math.max(.2,(RC.d-s0)/(1+(A-1)*.25)),F=(m?eyeT():EY.h)-.2,far=smooth(.5,.64,Math.hypot(v.x,v.z));v.x*=g;v.z*=g;v.y=dn<=0?-dn*gy*A:dn<c?-F*dn/c:-F-(dn-c)*gy;/* arms stretched right out in front point where you point them */if(far>0&&dn>0)v.y+=(Math.max(v.y,-gy*Math.max(0,dn+s0-.2)-(m?.45:.1))-v.y)*far;_s.y=AN.y-.2;return v.add(_s);}
 const armW=h=>armP(h)?.applyQuaternion(rig.quaternion).add(rig.position)||null;
 const busy=h=>pull[h]||carry[h]||held[h]||rh[h];
@@ -171,7 +172,7 @@ const vA=V3(),vB=V3(),vC=V3();
    - stop swinging, or hold your hands still, and you stop
    - slap the floor to jump. Walls and boxes are climbed by holding on and pulling
    - your head only looks: turning your body (or the right stick) is what turns your run */
-const hv={L:V3(),R:V3()},hl={L:V3(),R:V3()},co={L:V3(),R:V3()},RUN={boost:1.5,max:7.4,mon:8.6,hold:.5,stop:20},vP=V3();
+const hv={L:V3(),R:V3()},hl={L:V3(),R:V3()},co={L:V3(),R:V3()},RUN={gain:2.4,max:7.4,mon:8.6,hold:.35,stop:26},vP=V3();
 const H_deep=h=>hk[h].y||0;let yawP=0;function vrHands(dt,stick,was){placeRig();const D=Math.max(dt,.004),sp=Math.hypot(P.vel.x,P.vel.z),fl=floorAt(P.pos.x,P.pos.y+.3,P.pos.z),fw=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),yw=Math.atan2(-fw.x,-fw.z)-rig.rotation.y,om=Math.atan2(Math.sin(yw-yawP),Math.cos(yw-yawP))/D;yawP=yw;
  const hh=h=>Math.hypot(hv[h].x,hv[h].z);let touch=false,wall=false,press=0;const on=[],grab=[];
  for(const h of['L','R']){const H_=hs[h],c=armW(h);H_.con=H_.floor=false;if(!c){H_.t=false;H_.n=0;hv[h].set(0,0,0);continue;}
@@ -187,29 +188,33 @@ const H_deep=h=>hk[h].y||0;let yawP=0;function vrHands(dt,stick,was){placeRig();
  vA.subVectors(P.pos,was).divideScalar(D);if(vA.length()>16)vA.setLength(16);hist.push({v:vA.clone(),d:D});let T=0;for(let i=hist.length;i--;){T+=hist[i].d;if(T>.075){hist.splice(0,i);break;}}
  if(wall){vB.set(0,0,0);let w=0;for(const q of hist){vB.addScaledVector(q.v,q.d);w+=q.d;}vB.divideScalar(w||1);if(vB.length()>.4){const J_=MD.has('jump')?1.6:1;vB.x*=1.35;vB.z*=1.35;vB.y*=vB.y>0?1.4*J_:1;const f=Math.hypot(vB.x,vB.z),mx=RUN.max;if(f>mx){vB.x*=mx/f;vB.z*=mx/f;}vB.y=Math.min(vB.y,7.8*J_);P.vel.copy(vB);P.ground=false;}else P.vel.set(0,0,0);P.pk=P.sw=0;P.glide=.2;P.touch=true;return;}
  /* ---- on the floor ---- */
- const top=(isMon()?RUN.mon:RUN.max);let pw=null;
+ const top=(isMon()?RUN.mon:RUN.max);let pw=null,calm_=false;
  if(on.length){/* which hands are pushing? one that swings forward again for the next stroke just brushes the floor */
   const go=sp>.6?vP.set(P.vel.x/sp,0,P.vel.z/sp):vP.copy(fw),back=h=>-(hv[h].x*go.x+hv[h].z*go.z);
-  /* hands that only rest or tremble on the floor count together, so you never creep */const calm=sp<.6&&Math.max(hh('L'),hh('R'))<1.25||hh('L')<.3&&hh('R')<.3;if(on.length===2&&!calm&&hv.L.x*hv.R.x+hv.L.z*hv.R.z<0){const d=hs.L.deep-hs.R.deep;/* arms swinging opposite ways: the one pressed down harder, or else the one pushing you on */pw=[Math.abs(d)>.05&&sp<.6?(d>0?'L':'R'):back('L')>back('R')?'L':'R'];}else pw=[...on];
+  /* hands that only rest or tremble on the floor count together, so you never creep */const calm=calm_=sp<.6&&Math.max(hh('L'),hh('R'))<1.9||hh('L')<.3&&hh('R')<.3;if(on.length===2&&!calm&&hv.L.x*hv.R.x+hv.L.z*hv.R.z<0){const d=hs.L.deep-hs.R.deep;/* arms swinging opposite ways: the one pressed down harder, or else the one pushing you on */pw=[Math.abs(d)>.05&&sp<.6?(d>0?'L':'R'):back('L')>back('R')?'L':'R'];}else pw=[...on];
   /* forwards comes first: reaching forward only takes you backwards if your hands are pressed right down for it */const fwd=h=>-(hv[h].x*fw.x+hv[h].z*fw.z),back_=go.x*fw.x+go.z*fw.z<-.3;let low=0;for(const q of RC.q)low=Math.max(low,q[1]);if(sp<=.6)pw=pw.filter(h=>hh(h)<.8||fwd(h)>-.5*hh(h)||(H_deep(h)>low-.025&&(hs[h].tc||0)>.1));
-  /* both hands reaching forward together is the next stroke too, unless you really lean on them */const rev=sp>.6&&pw.some(h=>back(h)<-.5*hh(h)&&hh(h)>.3);P.rev=rev?(P.rev||0)+dt:0;if(rev&&!(pw.length===2&&P.rev>.2))pw=pw.filter(h=>hh(h)<.3||back(h)>-.5*hh(h)||back_&&fwd(h)>.5*hh(h));}else P.rev=0;
+  /* both hands reaching forward together is the next stroke too, unless you really lean on them */const rev=sp>.6&&pw.some(h=>back(h)<-.5*hh(h)&&hh(h)>.3);P.rev=rev?(P.rev||0)+dt:0;if(rev&&!(pw.length===2&&P.rev>.11))pw=pw.filter(h=>hh(h)<.3||back(h)>-.5*hh(h)||back_&&fwd(h)>.5*hh(h)&&H_deep(h)>low-.05);}else P.rev=0;
+ /* one hand resting, the other pulling: the one that moves decides */if(pw?.length===2&&calm_&&Math.abs(hh('L')-hh('R'))>.12&&Math.min(hh('L'),hh('R'))<.1)pw=[hh('L')>hh('R')?'L':'R'];
  let u=0;vC.set(0,0,0);if(pw?.length){for(const h of pw){vC.x-=hv[h].x;vC.z-=hv[h].z;}vC.divideScalar(pw.length);u=vC.length();}
  const swing=Math.max(hh('L'),hh('R'));P.sw=Math.max(swing,(P.sw||0)*Math.exp(-dt*(!touch&&hv.L.y>.4&&hv.R.y>.4&&swing<1?30:10))/* both hands lifted off: you want to stop */);P.pk=Math.max(u,(P.pk||0)*Math.exp(-dt*1.1));P.since=u>.5?0:(P.since||0)+dt;
- if((u>1.25||u>.3&&sp>.9)&&u>.35*press){/* a stroke */vC.divideScalar(u);const al=sp>.3?(vC.x*P.vel.x+vC.z*P.vel.z)/sp:1,want=Math.min(top,u*RUN.boost);
-  if(al>.35){let s=Math.max(sp*al>0?sp:0,Math.min(u,top));if(want>s)s+=(want-s)*(1-Math.exp(-dt*26));const a=Math.atan2(-vC.x,-vC.z),b=sp>.3?Math.atan2(-P.vel.x,-P.vel.z):a,d=Math.atan2(Math.sin(a-b),Math.cos(a-b)),n=b+d*(1-Math.exp(-dt*clamp(u*4,4,14)));P.vel.x=-Math.sin(n)*s;P.vel.z=-Math.cos(n)*s;}
+ if((u>1.25||u>.3&&sp>.9)&&u>.35*press){/* a stroke */vC.divideScalar(u);const al=sp>.3?(vC.x*P.vel.x+vC.z*P.vel.z)/sp:1,want=Math.min(top,u);
+  if(al>.35){/* never faster than your hand. A hand that is slower than you slips a little, and slows you down a little */let s=Math.max(sp*al>0?sp:0,want);if(want<s)s+=(want-s)*(1-Math.exp(-dt*(u<.3*s?9:1.6)));const a=Math.atan2(-vC.x,-vC.z),b=sp>.3?Math.atan2(-P.vel.x,-P.vel.z):a,d=Math.atan2(Math.sin(a-b),Math.cos(a-b)),n=b+d*(1-Math.exp(-dt*clamp(u*4,4,14)));P.vel.x=-Math.sin(n)*s;P.vel.z=-Math.cos(n)*s;}
   else{/* pushing against the way you go: brake, then go the other way */const e=1-Math.exp(-dt*16);P.vel.x+=(vC.x*want-P.vel.x)*e;P.vel.z+=(vC.z*want-P.vel.z)*e;}}
  else if(pw?.length&&sp<.9&&P.ground&&pw.every(h=>hs[h].deep>.045)){/* slow and careful: you move exactly with your hands */let n=0;vC.set(0,0,0);for(const h of pw){vC.x+=co[h].x;vC.z+=co[h].z;n++;}vC.divideScalar(n);if(vC.length()>.3)vC.setLength(.3);if(vC.lengthSq()>1e-9){shove(vC);placeRig();}P.vel.x=P.vel.z=0;}
  /* straighten up towards where you look, but only when that is nearly where you already go */
  if(sp>.8&&P.sw>.5){const d0=Math.atan2(-fw.x,-fw.z)-Math.atan2(-P.vel.x,-P.vel.z),d=Math.atan2(Math.sin(d0),Math.cos(d0));if(Math.abs(d)<.45)P.vel.applyAxisAngle(UP,d*(1-Math.exp(-dt*5)));}
+ /* both hands pushed you off together: you leave the floor for a moment, like a bound, instead of sliding over it */
+ const two=pw?.length===2&&u>1.6&&sp>1.4;if(two)P.two=.2;else P.two=(P.two||0)-dt;if(P.two>0&&!on.length&&P.ground&&sp>1.4&&!(P.jc>0)){P.vel.y=clamp(.8+sp*.18,1,1.7);P.ground=false;P.pos.y+=.008;P.two=0;P.bd=.75;}P.bd=(P.bd||0)-dt;
  /* keep rolling, or stop */
- const live=P.sw>Math.max(.3,P.pk*.22)&&P.since<.5;P.glide=live?RUN.hold:RUN.stop;P.pushT=live?.1:0;
+ const live=P.sw>Math.max(.3,P.pk*.22)&&P.since<(P.bd>0?.62:.34);P.glide=live?RUN.hold:RUN.stop;P.pushT=live?.1:0;
  /* ---- jumping ---- both hands push down together and the ape goes up, the quicker the higher. An easy push is enough.
     Running never jumps: one hand at a time does not count, and neither do two hands that go down and back */
  const J_=MD.has('jump')?1.6:1,a=hk.L,b=hk.R;let jv=0;P.jc=(P.jc||0)-dt;
  if(P.jc<=0&&P.ground&&a.ok&&b.ok&&a.dn&&b.dn&&!busy('L')&&!busy('R')){const v=Math.min(a.pv,b.pv),dy=Math.min(a.dy,b.dy),dx=Math.max(a.dx,b.dx),run=sp>1.1;/* from about belly height or lower: dropping your arms from up high is not a jump */
   if(Math.min(a.y0,b.y0)>.17&&v>(run?.7:.5)&&v>.5*Math.max(a.pv,b.pv)&&dy>(run?.12:.075)&&dx<(run?.45:.75)*dy)jv=1.5+v*2.6;}
+ /* one hand on its own: push it into the floor, deeper than it goes when you run */let one=null;if(!jv&&P.jc<=0&&P.ground&&!(a.ok&&b.ok&&a.dn&&b.dn))for(const h of['L','R']){const q=hk[h],run=sp>1.1,ot=hk[h==='L'?'R':'L'];if(!q.ok||!q.dn||busy(h)||!hs[h].con||!run&&ot.ok&&ot.vh>.55)continue;if(q.y0>.17&&q.pv>(run?1.1:.7)&&q.y-RC.d>(run?.1:.055)&&q.dy>(run?.15:.1)&&q.dx<(run?.4:.65)*q.dy){jv=1.5+Math.min(q.pv,2.4)*2.5;one=q;}}if(jv)P.jo=one;
  if(jv){P.vel.y=Math.min((isMon()?8.6:7.8)*J_,jv*J_);P.ground=false;P.pos.y+=.01;P.jc=.3;P.jt=.12;buzz('L',.5,40);buzz('R',.5,40);}
- else if((P.jt=(P.jt||0)-dt)>0&&a.dn&&b.dn)/* still pushing: higher */P.vel.y=Math.max(P.vel.y,Math.min((isMon()?8.6:7.8)*J_,(1.5+Math.min(a.pv,b.pv)*2.6)*J_));
+ else if((P.jt=(P.jt||0)-dt)>0&&(P.jo?P.jo.dn:a.dn&&b.dn))/* still pushing: higher */P.vel.y=Math.max(P.vel.y,Math.min((isMon()?8.6:7.8)*J_,(1.5+(P.jo?Math.min(P.jo.pv,2.4):Math.min(a.pv,b.pv))*2.55)*J_));
  /* hands stay on top of the floor, right under your real ones */
  placeRig();for(const h of on){const H_=hs[h],c=armW(h);vB.set(c.x,Math.max(H_.p.y,c.y,fl+.036),c.z);if(!inside(vB,.03))H_.p.copy(vB);else if(sweep(H_.p,vB,vA))H_.p.copy(vA);}
  P.touch=touch;}
