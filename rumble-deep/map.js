@@ -4,6 +4,7 @@ import {Ape,makeItem,makeMon,makePick,MONS,SHOP,RAR,furBall} from './chars.js';
 import {blockTop,blockOut} from './worlds.js';
 import {placeAir,solidAir,buildPlace,selfLit,solidClear,solidTop,land,outAir,rimOut,RIM} from './places.js';
 import {ZONES,zoneMap} from './rooms.js';
+import {layout,build as fillAreas,inArea} from './arenas.js';
 const PI=Math.PI,UP=V3(0,1,0);
 export const hub=new THREE.Group(),deep=new THREE.Group();scene.add(hub,deep);
 export let MC=9,MR=7;/* the size of the maze. Each map sets its own */
@@ -35,7 +36,7 @@ export const MAPS=[
  {n:'Endless Halls',d:'Scary. A hotel with no way out',id:'hal',st:'hall',size:[13,9],rad:[1.6,3.28,.24],loops:46,amb:{b:.3,h:.12,f:.055,c:0x0a0706,k:.18,l:.6,fl:1},self:.55,scary:1},
  {n:'Crystal Caves',d:'Giant glowing caves and lakes',id:'cav',st:'cave',size:[11,8],rad:[2.9,4.3,.45],loops:34,amb:{b:.36,h:.2,f:.034,c:0x0a1018,k:.3,l:.4},self:.6},
  {n:'Old Mines',d:'Rails, dynamite and dark tunnels',id:'min',st:'mine',size:[11,8],rad:[2.5,3.3,.35],loops:32,amb:{b:.36,h:.15,f:.05,c:0x0e0a08,k:.25,l:.55},self:.6},
- {n:'Block World',d:'All blocks. Climb on everything',id:'blk',st:'block',size:[10,8],rad:[2,3.5,.5],loops:32,amb:{b:.34,h:.62,f:.014,c:0xb08c78,k:1,l:.2},self:.8}];
+ {n:'Block World',d:'Minecraft style. Castles and hills',id:'blk',st:'block',size:[10,8],rad:[2,3.5,.5],loops:32,amb:{b:.34,h:.62,f:.014,c:0xb08c78,k:1,l:.2},self:.8}];
 export let mapId=0,TH=MAPS[0];
 let open=[],rad=[];
 export const maze=()=>open;
@@ -45,6 +46,7 @@ const lightAir=(x,y,z)=>Math.min(placeAir(K,x,y,z),y-MY);
 export function deepAir(x,y,z){if(TH.st)return solidAir(solids,x,y,z,MY,TH.st==='canyon'||TH.st==='forest'?outAir(K,x,y,z):Math.min(placeAir(K,x,y,z),y-MY));const vy=(y-MY-1.5)*.84;let d=-6;const C=Math.floor((x-MX0)/CS),R=Math.floor((z-MZ0)/CS);
  for(let r=R-1;r<=R+1;r++)for(let c=C-1;c<=C+1;c++){if(r<0||c<0||r>=MR||c>=MC||!open[r])continue;const cx=cellX(c),cz=cellZ(r),q=rad[r][c],o=open[r][c];
   d=Math.max(d,q-Math.hypot(x-cx,vy,z-cz));if(o.e){const[a]=tube(x,z,cx,cz,cx+CS,cz);d=Math.max(d,2.25-Math.hypot(a,vy));}if(o.s){const[a]=tube(x,z,cx,cz,cx,cz+CS);d=Math.max(d,2.25-Math.hypot(a,vy));}}
+ {const e=inArea(K,R,C,x,z)-.9;if(e>-2)d=Math.max(d,Math.min(e-Math.max(0,y-MY-2)*.4,2.4+2.9*smooth(0,4.5,e)-(y-MY)));}
  if(y>MY)d=Math.max(d,PIT-.3-Math.hypot(x,z));
  d+=(noise(x*.55,y*.55+5,z*.55)-.5)*1.3;return Math.min(d,y-MY);}
 /* the ground under a point in the mine: paths, grassy banks, cliff tops, blocks, crates, and the top of the edge cliff */
@@ -206,7 +208,7 @@ export function buildLobby(){const g=rooms.l,b=new Batch(),m=new Batch(),e=new B
  for(let i=0;i<3;i++){const x=q.x-4+i*4,z=q.z-q.hz+.16;m.add(G.box,0x2c2a3a,{p:[x,2.4,z-.04],s:[3.86,2.94,.1]});const p=new THREE.Mesh(new THREE.PlaneGeometry(3.68,2.76),new THREE.MeshBasicMaterial({toneMapped:false,fog:false,color:0xffffff}));p.position.set(x,2.4,z+.03);g.add(p);b.add(G.box,0x35304a,{p:[x,.36,z+1.5],s:[.62,.72,.42]});e.add(G.cyl,0x3dff7a,{p:[x,.77,z+1.52],s:[.16,.07,.16],glow:1.3});box(x,0,z+1.5,.6,.72,.4);LOB.boards.push({m:p,p:V3(x,0,z+2.2),btn:V3(x,.8,z+1.52)});}
  const st=new THREE.Mesh(new THREE.PlaneGeometry(7.4,.616),new THREE.MeshBasicMaterial({toneMapped:false,fog:false,transparent:true}));st.position.set(q.x,4.08,q.z-q.hz+.5);g.add(st);LOB.status=st;
  // the big TV
- {const x=q.x-q.hx+.14;m.add(G.box,0x15141c,{p:[x,2.25,q.z],s:[.12,3.3,5.7]});const mk=()=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3),new THREE.MeshBasicMaterial({toneMapped:false,fog:false}));p.position.set(x+.08,2.25,q.z);p.rotation.y=PI/2;g.add(p);return p;};LOB.tv=mk();LOB.idle=mk();LOB.tv.visible=false;b.add(G.box,0x35304a,{p:[x+1.6,.36,q.z],s:[.42,.72,.62]});e.add(G.cyl,0x5ac8ff,{p:[x+1.62,.77,q.z],s:[.16,.07,.16],glow:1.5});box(x+1.6,0,q.z,.4,.72,.6);LOB.spec={p:V3(x+2.3,0,q.z),btn:V3(x+1.62,.8,q.z),sign:V3(x+1.6,0,q.z)};}
+ {const x=q.x-q.hx+.14;m.add(G.box,0x15141c,{p:[x,2.25,q.z],s:[.12,3.3,5.7]});const mk=()=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3),new THREE.MeshBasicMaterial({toneMapped:false,fog:false}));p.position.set(x+.08,2.25,q.z);p.rotation.y=PI/2;g.add(p);return p;};LOB.tv=mk();LOB.idle=mk();LOB.tv.visible=false;b.add(G.box,0x35304a,{p:[x+1.6,.36,q.z],s:[.42,.72,.62]});e.add(G.cyl,0x5ac8ff,{p:[x+1.62,.77,q.z],s:[.16,.07,.16],glow:1.5});box(x+1.6,0,q.z,.4,.72,.6);LOB.more={p:V3(q.x+6.9,0,q.z-q.hz+2.4),btn:V3(q.x+6.9,.8,q.z-q.hz+1.68),sign:V3(q.x+6.9,0,q.z-q.hz+1.66)};b.add(G.box,0x35304a,{p:[q.x+6.9,.36,q.z-q.hz+1.66],s:[.62,.72,.42]});e.add(G.cyl,0xffc21a,{p:[q.x+6.9,.77,q.z-q.hz+1.68],s:[.16,.07,.16],glow:1.5});box(q.x+6.9,0,q.z-q.hz+1.66,.6,.72,.4);LOB.spec={p:V3(x+2.3,0,q.z),btn:V3(x+1.62,.8,q.z),sign:V3(x+1.6,0,q.z)};}
  // sofas
  for(const[x,z,ry]of[[-3.4,3.2,0],[3.4,3.2,0],[-5.6,-3.4,.9]]){const c=Math.cos(ry),s_=Math.sin(ry);b.add(G.box,0x5a2a7a,{p:[q.x+x,.2,q.z+z],r:[0,ry,0],s:[2.2,.4,.8]}).add(G.box,0x6a3a90,{p:[q.x+x+s_*.36,.5,q.z+z+c*.36],r:[0,ry,0],s:[2.2,.6,.16]});box(q.x+x,0,q.z+z,1.8,.4,.7);}
  portal(g,V3(q.x,0,q.z+q.hz-.7),PI,0x5dffb0,'EXIT','hubl',1.9);
@@ -254,19 +256,22 @@ export function buildDeep(s,mp=0){mapId=mp;TH=MAPS[mp]||MAPS[0];MC=TH.size?.[0]|
  for(const d of D)if(ok(ST.c+d[0],ST.r+d[1])&&R()<.8)link(ST.c,ST.r,d);
  while(st.length){const[c,r]=st[st.length-1],nb=D.filter(d=>ok(c+d[0],r+d[1])&&!seen.has((r+d[1])*MC+c+d[0]));if(!nb.length){st.pop();continue;}const d=nb[R()*nb.length|0];link(c,r,d);seen.add((r+d[1])*MC+c+d[0]);st.push([c+d[0],r+d[1]]);}
  for(let i=0;i<(TH.loops||20);i++){const c=R()*MC|0,r=R()*MR|0,d=D[R()*4|0];if(ok(c+d[0],r+d[1]))link(c,r,d);}
- if(TH.st){for(let r=0;r<MR;r++){K.gaps[r]=[];for(let c=0;c<MC;c++){const g=()=>TH.gap?TH.gap[0]+R()*(TH.gap[1]-TH.gap[0]):2;K.gaps[r][c]={e:g(),s:g()};}}K.zn=zoneMap(TH.id,MR,MC,ST,s);K.cH=K.zn?K.zn.map(a=>a.map(i=>ZONES[TH.id][i].H)):null;const q=buildPlace(Object.assign(K,{R,R2:rng32(s+99),deep,light,bake,air:deepAir,lightAir}));finishDeep(q.b,q.m,q.e);return;}
+ for(let r=0;r<MR;r++){K.gaps[r]=[];for(let c=0;c<MC;c++){const g=()=>TH.gap?TH.gap[0]+R()*(TH.gap[1]-TH.gap[0]):2;K.gaps[r][c]={e:g(),s:g()};}}layout(K,s,link);
+ if(TH.st){K.zn=zoneMap(TH.id,MR,MC,ST,s);if(K.zn)for(const a of K.ar){const z=K.zn[a.r0][a.c0];for(let r=a.r0;r<a.r0+a.h;r++)for(let c=a.c0;c<a.c0+a.w;c++)K.zn[r][c]=z;}
+  K.cH=open.map((l,r)=>l.map((_,c)=>K.am[r][c]?K.ar[K.am[r][c]-1].H:K.zn?ZONES[TH.id][K.zn[r][c]].H:TH.H||4));const w=fillAreas(Object.assign(K,{deep,light}),s);if(w)for(const[q,mt,own]of[[w.b,propMat,1],[w.m,propMat,1],[w.e,gemMat,0]])if(q.l.length){const o=q.mesh(mt);if(own)selfLit(o.geometry,TH.self);deep.add(o);}
+  const q=buildPlace(Object.assign(K,{R,R2:rng32(s+99),deep,light,bake,air:deepAir,lightAir}));finishDeep(q.b,q.m,q.e);return;}
  const b=new Batch(),m=new Batch(),e=new Batch();const cry=[];
  light(V3(0,MY+3,0),0x4fd0ff,1.3,11,'deep');
  for(let r=0;r<MR;r++)for(let c=0;c<MC;c++){const x=cellX(c),z=cellZ(r),u=biome(x)+(R()-.5)*.16;if(c===ST.c&&r===ST.r)continue;const col=u<.4?0xffa850:u<.7?[0x3fe0ff,0xb060ff,0xff4fa8][R()*3|0]:0xff4a10;
-  if(u<.4){if(R()<.62){const a=R()*7,h=hit(V3(x,MY+1.9,z),V3(Math.cos(a),.1,Math.sin(a)),deepAir,6);const p=h.p.clone().addScaledVector(h.n,.25);m.add(G.box,0x3a2a1c,{p:p.toArray(),s:[.1,.5,.1]});e.add(G.ball,0xffd890,{p:[p.x+h.n.x*.1,p.y+.1,p.z+h.n.z*.1],s:.13,glow:3});light(p.addScaledVector(h.n,.5),0xffa850,1.05,9,'deep');}}
+  if(u<.4){if(R()<.62){const a=R()*7,h=hit(V3(x,MY+1.9,z),V3(Math.cos(a),.1,Math.sin(a)),deepAir,22);const p=h.p.clone().addScaledVector(h.n,.25);m.add(G.box,0x3a2a1c,{p:p.toArray(),s:[.1,.5,.1]});e.add(G.ball,0xffd890,{p:[p.x+h.n.x*.1,p.y+.1,p.z+h.n.z*.1],s:.13,glow:3});light(p.addScaledVector(h.n,.5),0xffa850,1.05,9,'deep');}}
   else if(R()<.7){for(let k=0;k<(u<.7?3:1);k++){const a=R()*7;const h=hit(V3(x,MY+1.4,z),V3(Math.cos(a),R()*1.1-.25,Math.sin(a)).normalize(),deepAir,6);cry.push([h,.7+R()*1.3,col]);if(!k)light(h.p.clone().addScaledVector(h.n,.9),col,1.05,8.5,'deep');}}
   if(u>.66&&R()<.55){const l=new THREE.Mesh(new THREE.CircleGeometry(.7+R()*.7,14).rotateX(-PI/2),lava);l.position.set(x+(R()-.5)*3,MY+.07,z+(R()-.5)*3);deep.add(l);light(l.position.clone().setY(MY+.8),0xff4a10,1,7,'deep');}
   if(R()<.3)for(let k=0;k<4;k++){const px=x+(R()-.5)*4,pz=z+(R()-.5)*4;if(deepAir(px,MY+.5,pz)<.3)continue;const h=.2+R()*.4;b.add(G.cyl6,0xe0d6ea,{p:[px,MY+h/2,pz],s:[.04,h,.04]});e.add(G.hemi,u<.4?0x5dffb0:col,{p:[px,MY+h*.9,pz],s:[.16,.12,.16],glow:1.1});}
   // timber frames
-  for(const [k,dx,dz] of[['e',1,0],['s',0,1]])if(open[r][c][k]&&u<.62&&R()<.6){const px=x+dx*CS/2,pz=z+dz*CS/2;for(const s of[-1,1])b.add(G.box,0x7a5230,{p:[px+dz*s*1.75,MY+1.35,pz+dx*s*1.75],r:[dx*s*-.08,0,dz*s*.08],s:[.26,2.8,.26],c2:0x4a3018});b.add(G.box,0x6a4628,{p:[px,MY+2.75,pz],s:[dz?4.1:.3,.28,dx?4.1:.3]});}
+  for(const [k,dx,dz] of[['e',1,0],['s',0,1]])if(open[r][c][k]&&!K.mg(r,c,k)&&u<.62&&R()<.6){const px=x+dx*CS/2,pz=z+dz*CS/2;for(const s of[-1,1])b.add(G.box,0x7a5230,{p:[px+dz*s*1.75,MY+1.35,pz+dx*s*1.75],r:[dx*s*-.08,0,dz*s*.08],s:[.26,2.8,.26],c2:0x4a3018});b.add(G.box,0x6a4628,{p:[px,MY+2.75,pz],s:[dz?4.1:.3,.28,dx?4.1:.3]});}
   if(open[r][c].e&&u<.5&&R()<.5){for(let k=0;k<9;k++)b.add(G.box,0x4a3018,{p:[x+k*CS/9,MY+.04,z],s:[.2,.08,1.3]});for(const s of[-1,1])m.add(G.box,0x8a90a0,{p:[x+CS/2,MY+.12,z+s*.45],s:[CS,.08,.07]});}
   if(R()<.16){const bx=x+(R()-.5)*3,bz=z+(R()-.5)*3;b.add(G.sph,0xe8dcc4,{p:[bx,MY+.16,bz],s:[.16,.15,.19]});for(const s of[-1,1])b.add(G.ball,0x0a0808,{p:[bx+s*.06,MY+.17,bz-.15],s:.04});for(let k=0;k<4;k++)b.add(G.cyl6,0xe8dcc4,{p:[bx+.3+k*.1,MY+.05,bz+R()*.4],r:[PI/2,0,R()*3],s:[.025,.4,.025]});}}
- for(const [h,k,col] of cry)cluster(e,h.p,h.n,k,col,R,6);
+ for(const [h,k,col] of cry)if(deepAir(h.p.x,h.p.y,h.p.z)<.5)cluster(e,h.p,h.n,k,col,R,6);
  const geo=surfaceNets([MX0-2,MY-.6,MZ0-2],[MX0+MC*CS+2,MY+6.2,MZ0+MR*CS+2],isQuest?.62:.5,deepAir);
  const c1=new THREE.Color(0x7a5a44),c2=new THREE.Color(0x4a4070),c3=new THREE.Color(0x3a2626),t0=new THREE.Color(),floor=new THREE.Color(0x8a6a4a);
  const paint=(c,x,y,z,nx,ny)=>{const u=biome(x)+(noise(x*.2,1,z*.2)-.5)*.25;t0.copy(c1).lerp(c2,smooth(.34,.46,u)).lerp(c3,smooth(.62,.75,u));c.copy(t0).multiplyScalar(.65+noise(x*.35,y*1.6,z*.35)*.75);if(ny>.7&&y<MY+.5)c.lerp(floor,u<.45?.4:.06);};
@@ -289,3 +294,4 @@ function finishDeep(b,m,e){const cave=!TH.st;/* Be the Monster maps have no way 
 }
 function ore(t,x,z,k){const g=new THREE.Mesh(oreG(t),propMat);g.userData.ore=1;g.position.set(x,MY+.36,z);g.rotation.y=k*6;g.scale.setScalar(.9+k*.3);deep.add(g);ores.push({g,t,x,z,hp:ORE[t].hp,max:ORE[t].hp,s:.9+k*.3,alive:true,i:ores.length,back:0});}
 export const solids_=()=>solids;
+export const areas=()=>K.ar||[];

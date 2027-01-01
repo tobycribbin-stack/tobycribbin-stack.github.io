@@ -1,5 +1,6 @@
 // The voting maps. Indoor rooms are furnished in rooms.js; the outdoor ones (Canyon, Forest, Jungle, Graveyard) are built here. They share the maze grid with the cave so the monsters and bots can find their way,
 // but the walls, the sky, the ground and everything in them are built here.
+import {inArea} from './arenas.js';
 import {THREE,V3,G,Batch,surfaceNets,noise,fbm,clamp,smooth,U,caveMat,propMat,metalMat,gemMat,isQuest,rng32} from './core.js';
 import {ZONES,zoneMap,furnish,eyes,card} from './rooms.js';
 import {worldAir,buildWorld} from './worlds.js';
@@ -42,13 +43,14 @@ class Quads{constructor(){this.p=[];this.n=[];this.u=[];this.i=[];}
  geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));g.setIndex(this.i);return g;}}
 
 /* ================= SHAPES (positive = open space). One function drives both what you see and what you bump into ================= */
-const TK=.22;/* half a wall */
+const TK=.22,mgd=(k,r,c,q)=>!!k.mg?.(r,c,q);/* half a wall */
 export function placeAir(k,x,y,z){if(NEW[k.TH.st])return worldAir(k,x,y,z);const{TH,open,rad,MX0,MZ0,CS,MC,MR,MY,cellX,cellZ}=k,C=Math.floor((x-MX0)/CS),R=Math.floor((z-MZ0)/CS);let d;
  if(TH.st==='box'){if(C<0||R<0||C>=MC||R>=MR||!open[R])return-3;const o=open[R][C],lx=x-cellX(C),lz=z-cellZ(R),q=CS/2-TK,h=y-MY,Hc=(a,b)=>k.cH?.[a]?.[b]??TH.H,h0=Hc(R,C),dr=(a,b)=>Math.min(TH.door,h0,Hc(a,b));d=h0-h;
-  for(const[on,a,b,w,t]of[[o.e,lx,lz,k.gap(R,C,'e'),dr(R,C+1)],[o.w,-lx,lz,k.gap(R,C-1,'e'),dr(R,C-1)],[o.s,lz,lx,k.gap(R,C,'s'),dr(R+1,C)],[o.n,-lz,lx,k.gap(R-1,C,'s'),dr(R-1,C)]])d=Math.min(d,on?Math.max(q-a,Math.min(w-Math.abs(b),t-h)):q-a);}
+  for(const[on,a,b,w,t,mg]of[[o.e,lx,lz,k.gap(R,C,'e'),dr(R,C+1),'e'],[o.w,-lx,lz,k.gap(R,C-1,'e'),dr(R,C-1),'w'],[o.s,lz,lx,k.gap(R,C,'s'),dr(R+1,C),'s'],[o.n,-lz,lx,k.gap(R-1,C,'s'),dr(R-1,C),'n']])if(!mgd(k,R,C,mg))d=Math.min(d,on?Math.max(q-a,Math.min(w-Math.abs(b),t-h)):q-a);}
  else{d=-9;const up=Math.max(0,y-MY);for(let r=R-1;r<=R+1;r++)for(let c=C-1;c<=C+1;c++){if(r<0||c<0||r>=MR||c>=MC||!open[r])continue;const cx=cellX(c),cz=cellZ(r),o=open[r][c];d=Math.max(d,rad[r][c]-Math.hypot(x-cx,z-cz));
    if(o.e){const t=clamp((x-cx)/CS,0,1);d=Math.max(d,TH.tube-Math.hypot(x-cx-t*CS,z-cz));}if(o.s){const t=clamp((z-cz)/CS,0,1);d=Math.max(d,TH.tube-Math.hypot(x-cx,z-cz-t*CS));}}
-  if(TH.st==='canyon')d+=(noise(x*.35,y*.12,z*.35)-.5)*2.2+(noise(3,y*1.5,1)-.5)*.75+up*.1;else d+=(noise(x*.5,2,z*.5)-.5)*1.4+up*.12;}
+  d=Math.max(d,inArea(k,R,C,x,z)-.6);
+  if(TH.st==='canyon')d+=(noise(x*.35,3,z*.35)-.5)*2.2+(noise(3,y*1.5,1)-.5)*.2+up*.13;else d+=(noise(x*.5,2,z*.5)-.5)*1.4+up*.12;}
  return d;}
 /* the low grassy banks between the trees: you can walk straight up them */
 const bank=(k,x,z)=>{const p=placeAir(k,x,k.MY,z);return p>0?0:smooth(0,2.2,-p)*(.3+noise(x*.4,7,z*.4)*.7);};
@@ -76,24 +78,24 @@ export function solidAir(L,x,y,z,MY,d){d=Math.min(d,1.2);for(const s of nearS(L,
 /* props get a little light of their own, so they match the baked walls */
 export const selfLit=(g,v)=>{const a=g.attributes.aGlow;for(let i=0;i<a.count;i++)if(a.getX(i)<v)a.setX(i,v);return g;};
 /* ================= BUILDERS ================= */
-export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,tex,speck,stain});const Q=k.R2,{TH,R,deep,MY,MC,MR,CS,ST,cellX,cellZ,open,rad,light,bake,air,solids}=k,b=new Batch(),m=new Batch(),e=new Batch();const cells=[];for(let r=0;r<MR;r++)for(let c=0;c<MC;c++)cells.push({r,c,x:cellX(c),z:cellZ(r),st:c===ST.c&&r===ST.r});
+export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,tex,speck,stain});const Q=k.R2,{TH,R,deep,MY,MC,MR,CS,ST,cellX,cellZ,open,rad,light,bake,air,solids}=k,b=new Batch(),m=new Batch(),e=new Batch();const cells=[];for(let r=0;r<MR;r++)for(let c=0;c<MC;c++)cells.push({r,c,x:cellX(c),z:cellZ(r),st:c===ST.c&&r===ST.r||k.full(r,c)});
  const white=new THREE.Color(1,1,1),lit=(q,t,col)=>{const g=q.geo();deep.add(new THREE.Mesh(bake(g,'deep',(c,x,y,z)=>c.copy(col||white).multiplyScalar(.82+noise(x*.4,y*.4,z*.4)*.36),k.lightAir),litMat(t)));};
  /* corners are always clear of the paths that the bots walk */
- const corner=(o,q=2.45)=>{const a=R()<.5?-1:1,s=R()<.5?-1:1;return[o.x+a*q,o.z+s*q,a,s];};
+ const corner=(o,q=2.45)=>{const[a,s]=k.corner(o,q,R);return[o.x+a*q,o.z+s*q,a,s];};
  if(TH.st==='box'){const x0=cellX(0)-CS/2,z0=cellZ(0)-CS/2,Z=k.zn,zd=ZONES[TH.id]||[{w:'steel',f:'slab',c:'steel',H:TH.H}],ZQ=zd.map(()=>[new Quads(),new Quads(),new Quads()]),zAt=(x,z)=>Z?Z[clamp(Math.floor((z-z0)/CS),0,MR-1)][clamp(Math.floor((x-x0)/CS),0,MC-1)]:0,Hm=TH.H;
   /* every wall face takes the paint of the room that it looks into */
   const W={add(o,a,b_,n){const i=zAt(o[0]+(a[0]+b_[0])/2+n[0]*.6,o[2]+(a[2]+b_[2])/2+n[2]*.6);ZQ[i][1].add(o,a,b_,n,zd[i].uv||TH.uv);},block:Quads.prototype.block};
-  for(const o of cells){const i=Z?Z[o.r][o.c]:0,q=zd[i];ZQ[i][0].add([o.x-CS/2,MY,o.z-CS/2],[CS,0,0],[0,0,CS],[0,1,0],q.fuv||TH.fuv);ZQ[i][2].add([o.x-CS/2,MY+q.H,o.z-CS/2],[CS,0,0],[0,0,CS],[0,-1,0],q.cuv||TH.cuv);}
-  const cHt=(r,c)=>k.cH?.[r]?.[c]??Hm;
-  const wall=(x,z,dx,gap,top)=>{/* a wall centred on x,z. dx: it runs along x. top: how high the way through is */const L=CS/2+TK,put=(a,c,y0,y1,u)=>dx?W.block(x+a,x+c,MY+y0,MY+y1,z-TK,z+TK,0,u):W.block(x-TK,x+TK,MY+y0,MY+y1,z+a,z+c,0,u);if(!gap)put(-L,L,0,Hm);else{put(-L,-gap,0,Hm);put(gap,L,0,Hm);if(top<Hm)put(-gap,gap,top,Hm,1);}
+  for(const o of cells){const i=Z?Z[o.r][o.c]:0,q=zd[i];ZQ[i][0].add([o.x-CS/2,MY,o.z-CS/2],[CS,0,0],[0,0,CS],[0,1,0],q.fuv||TH.fuv);ZQ[i][2].add([o.x-CS/2,MY+k.cH[o.r][o.c],o.z-CS/2],[CS,0,0],[0,0,CS],[0,-1,0],q.cuv||TH.cuv);}
+  const cHt=(r,c)=>k.cH?.[r]?.[c]??Hm;let Hw=Hm;
+  const wall=(x,z,dx,gap,top)=>{/* a wall centred on x,z. dx: it runs along x. top: how high the way through is */const L=CS/2+TK,put=(a,c,y0,y1,u)=>dx?W.block(x+a,x+c,MY+y0,MY+y1,z-TK,z+TK,0,u):W.block(x-TK,x+TK,MY+y0,MY+y1,z+a,z+c,0,u);if(!gap)put(-L,L,0,Hw);else{put(-L,-gap,0,Hw);put(gap,L,0,Hw);if(top<Hw)put(-gap,gap,top,Hw,1);}
    const P=(o,y,l,h_,w,col,g=0)=>b.add(G.box,col,{p:dx?[x+o,MY+y,z]:[x,MY+y,z+o],s:dx?[l,h_,w]:[w,h_,l],glow:g}),id=TH.id;
    if(id==='fac'){if(gap){for(const s_ of[-1,1]){for(let i=0;i<8;i++)P(s_*(gap+.09),.2+i*.4,.2,.2,TK*2+.12,i%2?0x16171a:0xe0a812);P(s_*(gap+.09),TH.door/2,.17,TH.door,TK*2+.08,0x1c1d20);}P(0,TH.door+.1,gap*2+.36,.22,TK*2+.12,0xe0a812);}else P(0,.18,CS,.36,TK*2+.05,0x24272b);}
    else if(id==='back'){if(zAt(x-(dx?0:1),z-(dx?1:0))===0&&zAt(x+(dx?0:1),z+(dx?1:0))===0){const q=(a,c)=>P((a+c)/2,.07,c-a,.14,TK*2+.05,0xe6dcb0);if(!gap)q(-L,L);else{q(-L,-gap);q(gap,L);}}}
    else if(gap){const c={fcl:0x3a4248,sch:0x7a5230,asy:0x8a9080,man:0x2a160a}[id];for(const s_ of[-1,1])P(s_*(gap-.05),top/2,.14,top,TK*2+.1,c);P(0,top-.05,gap*2,.14,TK*2+.1,c);if(id==='man')P(0,top+.12,gap*2+.5,.16,TK*2+.2,0x4a2c14);if(id==='fcl'&&R()<.4)e.add(G.box,0xff3a28,{p:[x,MY+top+.22,z],s:dx?[.4,.12,TK*2+.16]:[TK*2+.16,.12,.4],glow:2.4});}};
-  for(const o of cells){const q=open[o.r][o.c],h0=cHt(o.r,o.c),T_=(r,c)=>Math.min(TH.door,h0,cHt(r,c));wall(o.x+CS/2,o.z,0,o.c<MC-1&&q.e?k.gap(o.r,o.c,'e'):0,T_(o.r,o.c+1));wall(o.x,o.z+CS/2,1,o.r<MR-1&&q.s?k.gap(o.r,o.c,'s'):0,T_(o.r+1,o.c));if(!o.c)wall(o.x-CS/2,o.z,0,0);if(!o.r)wall(o.x,o.z-CS/2,1,0);}
+  for(const o of cells){const q=open[o.r][o.c],h0=cHt(o.r,o.c),T_=(r,c)=>Math.min(TH.door,h0,cHt(r,c)),up=(r,c)=>{Hw=Math.max(Hm,h0,k.cH[r]?.[c]||0);};if(!mgd(k,o.r,o.c,'e')){up(o.r,o.c+1);wall(o.x+CS/2,o.z,0,o.c<MC-1&&q.e?k.gap(o.r,o.c,'e'):0,T_(o.r,o.c+1));}if(!mgd(k,o.r,o.c,'s')){up(o.r+1,o.c);wall(o.x,o.z+CS/2,1,o.r<MR-1&&q.s?k.gap(o.r,o.c,'s'):0,T_(o.r+1,o.c));}up(o.r,o.c);if(!o.c)wall(o.x-CS/2,o.z,0,0);if(!o.r)wall(o.x,o.z-CS/2,1,0);}
   const H=Hm,paintAll=()=>zd.forEach((q,i)=>{for(const[n,t,c]of[[0,q.f,q.fc],[1,q.w,q.wc],[2,q.c,q.cc]])if(ZQ[i][n].p.length)lit(ZQ[i][n],T[t](),new THREE.Color(c??(TH.id==='fac'&&n===2?0x8e949c:0xffffff)));});
   if(TH.id!=='fac'){furnish(k,{b,m,e,cells,zone:Z,W});paintAll();}
-  else{for(const o of cells){const hot=R()<.5;/* hanging lamps, some orange, a few flickering red */const col=o.st?0xdff0ff:R()<.16?0xff3a20:hot?0xffc070:0xcfe6ff;m.add(G.cyl6,0x24262a,{p:[o.x,MY+H-.5,o.z],s:[.03,1,.03]}).add(G.cone,0x2a3a3a,{p:[o.x,MY+H-1.1,o.z],s:[.55,.4,.55]});e.add(G.cyl,col,{p:[o.x,MY+H-1.3,o.z],s:[.4,.05,.4],glow:2.6});light(V3(o.x,MY+3.4,o.z),col,1.3,9.5,'deep');
+  else{for(const o of cells){const H=cHt(o.r,o.c),hot=R()<.5;/* hanging lamps, some orange, a few flickering red */const col=o.st?0xdff0ff:R()<.16?0xff3a20:hot?0xffc070:0xcfe6ff;m.add(G.cyl6,0x24262a,{p:[o.x,MY+H-.5,o.z],s:[.03,1,.03]}).add(G.cone,0x2a3a3a,{p:[o.x,MY+H-1.1,o.z],s:[.55,.4,.55]});e.add(G.cyl,col,{p:[o.x,MY+H-1.3,o.z],s:[.4,.05,.4],glow:2.6});light(V3(o.x,MY+3.4,o.z),col,1.3,9.5,'deep');
     b.add(G.box,0x3c4248,{p:[o.x,MY+H-.16,o.z-1.9],s:[CS,.3,.22]}).add(G.box,0x3c4248,{p:[o.x,MY+H-.16,o.z+1.9],s:[CS,.3,.22]});m.add(G.cyl,0x8a5a2c,{p:[o.x,MY+H-.62,o.z+2.75],r:[0,0,PI/2],s:[.2,CS,.2]}).add(G.cyl,0x5c666e,{p:[o.x+2.75,MY+H-.95,o.z],r:[PI/2,0,0],s:[.13,CS,.13]}).add(G.cyl,0xc8a020,{p:[o.x+2.4,MY+H-.95,o.z],r:[PI/2,0,0],s:[.08,CS,.08]});
     /* yellow walkway lines */for(const s_ of[-1,1])b.add(G.box,0xd8a818,{p:[o.x+s_*1.45,MY+.008,o.z],s:[.09,.012,2.6]});if(o.st)continue;
     const t=R(),[x,z,a,c]=corner(o,2.35);
@@ -105,7 +107,7 @@ export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,
     if(R()<.3){const y=MY+2.3+R(),s_=.5+R()*.4,g=new THREE.Mesh(cog(),metalMat);g.position.set(o.x+(R()-.5)*1.2,y,o.z-CS/2+TK+.12);g.scale.setScalar(s_);if(!open[o.r][o.c].n){deep.add(g);g.onBeforeRender=()=>{g.rotation.z=U.t.value*.7;};}}}
    paintAll();}}
  else{const can=TH.st==='canyon',jun=TH.id==='jun',grv=TH.id==='grv',wood=!can&&!jun&&!grv,houses=[],x0=cellX(0)-CS/2-1.4,x1=cellX(MC-1)+CS/2+1.4,z0=cellZ(0)-CS/2-1.4,z1=cellZ(MR-1)+CS/2+1.4;
-  if(jun){/* pairs of treehouses with a bridge between them */const used=new Set();for(const o of cells){const q=open[o.r][o.c],key=o.r*99+o.c;if(o.st||used.has(key)||!q.e||(o.r===ST.r&&o.c+1===ST.c)||used.has(key+1)||R()>(houses.length<2?.7:.4))continue;used.add(key).add(key+1);const n={...o,c:o.c+1,x:o.x+CS};rad[o.r][o.c]=rad[o.r][o.c+1]=3.95;houses.push([o,n]);}}
+  if(jun){/* pairs of treehouses with a bridge between them */const used=new Set();for(const o of cells){const q=open[o.r][o.c],key=o.r*99+o.c;if(o.st||used.has(key)||!q.e||(o.r===ST.r&&o.c+1===ST.c)||used.has(key+1)||k.near(o.x-1.95,o.z-3)||k.near(o.x+CS+1.95,o.z-3)||k.near(o.x+2,o.z-3)||R()>(houses.length<2?.7:.4))continue;used.add(key).add(key+1);const n={...o,c:o.c+1,x:o.x+CS};rad[o.r][o.c]=rad[o.r][o.c+1]=3.95;houses.push([o,n]);}}
   const top=mesa;k.bd={x0,x1,z0,z1};if(!can){const H=k.hf={x:x0-4,z:z0-4,w:Math.ceil((x1-x0+8)/.5)+2,d:Math.ceil((z1-z0+8)/.5)+2};H.v=new Float32Array(H.w*H.d);for(let j=0;j<H.d;j++)for(let i=0;i<H.w;i++)H.v[j*H.w+i]=bank(k,H.x+i*.5,H.z+j*.5);}
   const raw=can?(x,y,z)=>Math.min(Math.max(placeAir(k,x,y,z),(y-MY-top(x,z))*.9),y-MY-(noise(x*.9,1,z*.9)-.5)*.12):(x,y,z)=>y-MY+.02-land(k,x,0,z);
   for(const o of cells)light(V3(o.x,MY+(can?5:3.4),o.z),can?0xffd6a8:jun?0xf4ffc0:grv?0x9ab8c8:0x9ac4ff,can?.95:jun?1:grv?.6:.75,can?12:9,'deep');
@@ -131,7 +133,7 @@ export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,
     else if(t<.84){for(let i=0;i<9;i++)b.add(G.cone5,0x9a7a44,{p:[x,MY+.22,z],r:[Math.cos(i*.7)*.75,0,Math.sin(i*.7)*.75],s:[.02,.6,.02]});}
     else{/* old mine cart */b.add(G.box,0x5a4030,{p:[x,MY+.55,z],s:[.8,.55,1.1]}).add(G.box,0x1c1410,{p:[x,MY+.81,z],s:[.68,.06,.98]});for(const p of[-1,1])for(const q of[-1,1])m.add(G.cyl,0x4a4c50,{p:[x+p*.44,MY+.2,z+q*.36],r:[0,0,PI/2],s:[.2,.07,.2]});for(const y of[.32,.8])m.add(G.box,0x6a6c72,{p:[x,MY+y,z],s:[.86,.06,1.16]});e.add(G.oct,0xffc21a,{p:[x,MY+.92,z],s:.2,glow:.5});solids.push([x,z,.44,.58,1]);}}
    /* rope bridges overhead, from one cliff to the other */
-   for(const o of cells){const q=open[o.r][o.c];if(!(q.e&&!q.n&&R()<.75))continue;const x=o.x+CS/2,l=5.6,y=MY+6.4;for(let i=0;i<17;i++){const u=i/16*2-1;b.add(G.box,0x7a5230,{p:[x,y+u*u*.55,o.z+u*l],r:[-u*.12,0,(R()-.5)*.08],s:[1.1,.06,.42]});if(i%4===0)for(const s_ of[-1,1])b.add(G.cyl6,0x5a3c20,{p:[x+s_*.55,y+u*u*.55+.42,o.z+u*l],s:[.035,.9,.035]});}for(const s_ of[-1,1])b.add(G.tube([[x+s_*.55,y+1.4,o.z-l],[x+s_*.55,y+.98,o.z-l/2],[x+s_*.55,y+.82,o.z],[x+s_*.55,y+.98,o.z+l/2],[x+s_*.55,y+1.4,o.z+l]],.03,16),0xb09058);}
+   for(const o of cells){const q=open[o.r][o.c];if(!(q.e&&!q.n&&R()<.75)||k.am[o.r][o.c]||k.am[o.r][o.c+1])continue;const x=o.x+CS/2,l=5.6,y=MY+6.4;for(let i=0;i<17;i++){const u=i/16*2-1;b.add(G.box,0x7a5230,{p:[x,y+u*u*.55,o.z+u*l],r:[-u*.12,0,(R()-.5)*.08],s:[1.1,.06,.42]});if(i%4===0)for(const s_ of[-1,1])b.add(G.cyl6,0x5a3c20,{p:[x+s_*.55,y+u*u*.55+.42,o.z+u*l],s:[.035,.9,.035]});}for(const s_ of[-1,1])b.add(G.tube([[x+s_*.55,y+1.4,o.z-l],[x+s_*.55,y+.98,o.z-l/2],[x+s_*.55,y+.82,o.z],[x+s_*.55,y+.98,o.z+l/2],[x+s_*.55,y+1.4,o.z+l]],.03,16),0xb09058);}
    const far=[];for(let i=0;i<26;i++){const a=i/26*PI*2,r=62+R()*14;far.push([(x0+x1)/2+Math.cos(a)*r,MY-4,(z0+z1)/2+Math.sin(a)*r,5+R()*6,a,0,0,.9+R()*1.3]);}inst(new Batch().add(new THREE.CylinderGeometry(.7,1,2,9),0xa8562e,{c2:0xd88a50}).geo(),propMat,far);}
   else{/* thousands of needles: three kinds of pine, merged once and drawn many times */
    const pine=(n,w)=>{const p=new Batch().add(new THREE.CylinderGeometry(.1,.2,3,6),0x3e2a1a,{p:[0,1.5,0],c2:0x2a1c12});for(let i=0;i<n;i++){const u=i/(n-1),r=(1-u*.82)*w;p.add(new THREE.ConeGeometry(r,1.5,7,1,true),0x14301c,{p:[(i%2-.5)*.08,2.1+i*4.6/n,0],r:[0,i*1.3,.03],c2:0x2f5e34});}return p.geo();},oak=()=>{const p=new Batch().add(new THREE.CylinderGeometry(.16,.3,3.6,7),0x4a3522,{p:[0,1.8,0],c2:0x33241a});for(let i=0;i<4;i++)p.add(new THREE.CylinderGeometry(.04,.09,1.6,5),0x3e2c1c,{p:[Math.cos(i*1.7)*.55,3.4,Math.sin(i*1.7)*.55],r:[Math.sin(i*1.7)*.8,0,-Math.cos(i*1.7)*.8]});for(let i=0;i<6;i++)p.add(G.ico,0x24481f,{p:[Math.cos(i*1.05)*1,4.3+(i%3)*.55,Math.sin(i*1.05)*1],r:[i,i*2,0],s:[1.05,.85,1.05],c2:0x3f6a2c});return p.geo();},dead=()=>{const p=new Batch().add(new THREE.CylinderGeometry(.05,.2,4.4,6),0x5a4c40,{p:[0,2.2,0]});for(let i=0;i<7;i++)p.add(new THREE.CylinderGeometry(.012,.05,1.3,4),0x5a4c40,{p:[Math.cos(i*2.2)*.45,1.8+i*.38,Math.sin(i*2.2)*.45],r:[Math.sin(i*2.2)*.95,0,-Math.cos(i*2.2)*.95]});return p.geo();};
@@ -152,7 +154,7 @@ export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,
    function jungle(){const boxy=(x,y,z,w,h,d)=>k.box(x,y,z,w,h,d,{deep:1}),FL=2.9;
     /* vines, flowers, ponds and lanterns */
     for(const o of cells){for(let i=0;i<(isQuest?4:8);i++){const a=Q()*7,q=1.6+Q()*2.2,x=o.x+Math.cos(a)*q,z=o.z+Math.sin(a)*q,l=1.6+Q()*3.4;b.add(G.cyl6,Q()<.5?0x3a7a2a:0x2c5a20,{p:[x,MY+7.4-l/2,z],r:[(Q()-.5)*.1,0,(Q()-.5)*.1],s:[.022,l,.022]});if(Q()<.5)b.add(G.cone5,0x5ab03a,{p:[x,MY+7.4-l,z],r:[PI,0,0],s:[.07,.24,.07]});}if(o.st)continue;
-     for(let i=0;i<5;i++){const[x,z]=corner(o,1.3+R()*1.6),q=[0xff4a8a,0xffc21a,0xff6a20,0xc86aff,0xffffff][R()*5|0];if(air(x,MY+.5,z)<.2)continue;const h=.25+R()*.3;b.add(G.cyl6,0x3a8a2a,{p:[x,MY+h/2,z],s:[.014,h,.014]});for(let p=0;p<5;p++)b.add(G.ball,q,{p:[x+Math.cos(p*1.256)*.07,MY+h,z+Math.sin(p*1.256)*.07],s:[.055,.03,.055],glow:.25});b.add(G.ball,0xffe060,{p:[x,MY+h+.02,z],s:.035});}
+     for(let i=0;i<5;i++){const[x,z]=corner(o,1.3+R()*1.6),q=[0xff4a8a,0xffc21a,0xff6a20,0xc86aff,0xffffff][R()*5|0];if(air(x,MY+.5,z)<.2)continue;const h=.25+R()*.3;b.add(G.cyl6,0x3a8a2a,{p:[x,MY+h/2,z],s:[.014,h,.014]});for(let p=0;p<5;p++)b.add(G.ico,q,{p:[x+Math.cos(p*1.256)*.07,MY+h,z+Math.sin(p*1.256)*.07],s:[.055,.03,.055],glow:.25});b.add(G.ico,0xffe060,{p:[x,MY+h+.02,z],s:.035});}
      if(R()<.22&&!houses.some(h=>h.some(q=>q.r===o.r&&q.c===o.c))){const w=new THREE.Mesh(new THREE.CircleGeometry(1.5,22).rotateX(-PI/2),k.water());const[x,z]=corner(o,1.5);w.position.set(x,MY+.04,z);deep.add(w);for(let i=0;i<9;i++)b.add(G.dod,0x6a6a58,{p:[x+Math.cos(i*.7)*1.5,MY+.08,z+Math.sin(i*.7)*1.5],r:[i,i,0],s:.17+R()*.12});for(let i=0;i<3;i++)b.add(G.cyl,0x4a9a3a,{p:[x+(R()-.5)*1.6,MY+.06,z+(R()-.5)*1.6],s:[.2,.015,.2]});}}
     const lamp=(x,y,z)=>{b.add(G.box,0x3a2a18,{p:[x,y+.16,z],s:[.17,.04,.17]});e.add(G.box,0xffc860,{p:[x,y,z],s:[.13,.24,.13],glow:2.6});light(V3(x,y-.1,z),0xffb850,1.2,8,'deep');};
     for(const[A,B_]of houses){for(const[o,sd]of[[A,1],[B_,-1]]){const X=o.x,Z=o.z-1.75,Y=MY+FL;

@@ -14,6 +14,7 @@ As the monster: grip a body to pick it up. Grip an arm or head and pull (or sque
 
 ## Moving in VR
 No crouching: your height is measured when you start. Stand up and the ape stands up too, or click the left stick to stand tall while sitting. Press your hands down at about belly height and pull back.
+The floor holds your hand: a slow pull moves you exactly as far as your hand goes, a fast one sets your running speed (`RUN` in game.js). Keep swinging to keep the speed, stop swinging to stop. Both hands together works too. Slap the floor with both hands to jump, and pull down on a wall to climb.
 
 ## Lobby
 Computer (left of spawn): join or host rooms, skin colour, name, voice test. Mirror (right of spawn). Portals to the Monster Shop and Cosmetic Shop. Green EXIT portals leave any mode.
@@ -53,3 +54,7 @@ Coins only come from playing. Monsters that follow you do not earn anything.
 ## Mod Shop and mod menu
 `mods.js`. The blue portal in the lobby goes to the Mod Shop, where each panel on the wall sells one mod (Long Arms is first, 2,000 coins). A opens the mod menu on your left hand in VR: touch a row with your right hand, or point and pull the trigger, to switch a mod on or off. On a computer: M opens it, 1 to 8 switch. Mods only work while you are an ape, and Fly does not work inside a round. Names and prices are in `MODS`.
 A no longer jumps in VR: you jump by pushing off with your arms. With the jetpack on, hold A in the air to fly.
+
+## Big areas
+`arenas.js` joins the maze squares into big halls and fields (about three quarters of every map) and puts something special in them: a furnace, a reactor, a temple, a bell tower, castles in Block World. `TALL` is how high the indoor ones are.
+Votes go through every map before one comes back, and MORE MAPS in the lobby shows the next three.

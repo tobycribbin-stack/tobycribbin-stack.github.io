@@ -25,7 +25,7 @@ export function furnish(k,x){const{TH,R,deep,MY,CS,open,light,solids}=k,{b,m,e,c
  const closed=o=>{const q=open[o.r][o.c],l=[];for(const[key,nx,nz]of[['e',-1,0],['w',1,0],['s',0,-1],['n',0,1]])if(!q[key])l.push(fr(o.x-nx*half,o.z-nz*half,nx,nz));return l.sort(()=>R()-.5);};
  const fr=(ox,oz,nx,nz)=>({ox,oz,nx,nz,tx:nz,tz:-nx,ry:Math.atan2(nx,nz)});
  /* a frame standing in a corner, looking at the middle of the room */
- const cor=(o,q=2.5)=>{const a=R()<.5?-1:1,s=R()<.5?-1:1,side=R()<.5;return fr(o.x+a*q,o.z+s*q,side?-a:0,side?0:-s);};
+ const cor=(o,q=2.5)=>{const[a,s]=k.corner(o,q,R),side=R()<.5;return fr(o.x+a*q,o.z+s*q,side?-a:0,side?0:-s);};
  const at=(w,u,y,d)=>[w.ox+w.tx*u+w.nx*d,MY+y,w.oz+w.tz*u+w.nz*d];
  const B=(w,col,u,y,d,su,sy,sd,o={})=>(o.b||b).add(o.g||G.box,col,{p:at(w,u,y,d),r:[o.rx||0,w.ry+(o.r||0),o.rz||0],s:[su,sy,sd],glow:o.glow||0,...(o.c2?{c2:o.c2}:{})});
  const C=(w,col,u,y,d,r,h,o={})=>(o.b||m).add(o.g||G.cyl,col,{p:at(w,u,y,d),s:[r,h,r],glow:o.glow||0});
@@ -34,12 +34,12 @@ export function furnish(k,x){const{TH,R,deep,MY,CS,open,light,solids}=k,{b,m,e,c
  const L=(p,c,i,r)=>light(V3(...p),c,i,r,'deep');
  const chair=(w,u,d,c,r=0)=>{B(w,c,u,.46,d,.42,.05,.42);B(w,c,u,.76,d-.2,.42,.5,.05);for(const p of[-.17,.17])for(const q of[-.17,.17])B(w,0x3a3c40,u+p,.23,d+q,.035,.46,.035);};
  const strip=(o,H,c,on,n=2,len=1.9)=>{for(let i=0;i<n;i++){const z=o.z+(n>1?(i-.5)*2.4:0);m.add(G.box,0x8a8c8e,{p:[o.x,MY+H-.05,z],s:[len+.1,.1,.34]});e.add(G.box,on?c:0x44464a,{p:[o.x,MY+H-.11,z],s:[len,.03,.24],glow:on?2.4:0});}};
- for(const o of cells){const z=zone?zone[o.r][o.c]:0,wl=closed(o),H=ZONES[id][z].H;
+ for(const o of cells){const z=zone?zone[o.r][o.c]:0,wl=closed(o),H=k.cH[o.r][o.c];
   if(id==='back'){
    if(z===0||z===2){const dead=(z===2?R()<.45:R()<.12)&&!o.st,col=z===2?0xff3020:0xffe9a0;for(const s_ of[-1,1]){const px=o.x+s_*1.65,on=!dead&&(s_<0||R()<.8);m.add(G.box,0xb8b294,{p:[px,MY+H-.03,o.z],s:[1.36,.06,1.36]});e.add(G.box,on?(z===2?0xff4030:0xfff6c8):0x4a4638,{p:[px,MY+H-.05,o.z],s:[1.2,.05,1.2],glow:on?2.1:0});}if(!dead)L([o.x,MY+2.35,o.z],col,z===2?1:1.25,8.5);if(o.st)continue;
     const t=R();
     if(z===2&&R()<.4){const w=cor(o,2.6);eyes(deep,w.ox,MY+1.7,w.oz);}
-    if(t<.16){for(const[a,c]of[[-1.8,-1.8],[1.8,1.8]]){W.block(o.x+a-.35,o.x+a+.35,MY,MY+H,o.z+c-.35,o.z+c+.35,2);solids.push([o.x+a,o.z+c,.35,.35,9]);}}
+    if(t<.16){for(const[a,c]of[[-1.8,-1.8],[1.8,1.8]]){if(k.near(o.x+a,o.z+c))continue;W.block(o.x+a-.35,o.x+a+.35,MY,MY+H,o.z+c-.35,o.z+c+.35,2);solids.push([o.x+a,o.z+c,.35,.35,9]);}}
     else if(t<.26){/* furniture stuck to the ceiling */const w=cor(o,2.2);for(const p of[-.17,.17])for(const q of[-.17,.17])B(w,0x4a4c50,p,H-.23,q,.035,.46,.035);B(w,0x3c5a7a,0,H-.48,0,.46,.06,.46);B(w,0x3c5a7a,0,H-.8,-.2,.46,.5,.05);}
     else if(t<.38){const w=cor(o,2.3);chair(w,0,0,0x3c5a7a);chair(w,.5,.1,0x3c5a7a);B(w,0x3c5a7a,.1,1.05,.05,.46,.05,.46,{rz:.5});B(w,0x3c5a7a,.3,1.3,.0,.05,.5,.46,{rz:.9});S(w,.25,0,.5,.28,1.5);}
     else if(t<.5){const w=cor(o,2.5);let y=0;for(let i=0;i<4;i++){const s=.66-i*.08;B(w,0xb08a54,0,y+.22,0,s,.44,s,{r:R()*.7});y+=.44;}S(w,0,0,.36,.36,1.8);}
@@ -48,7 +48,7 @@ export function furnish(k,x){const{TH,R,deep,MY,CS,open,light,solids}=k,{b,m,e,c
     else if(t<.84&&wl[0])P(wl[0],blood(['DONT BLINK','NO EXIT','IT HEARS YOU','LEVEL 0','STILL HERE','GO BACK'][R()*6|0]),0,1.55,.02,2.3,.9,(R()-.5)*.16);
     else if(t<.92){/* party balloons nobody ordered */const w=cor(o,2.4);for(let i=0;i<5;i++){const u=(R()-.5)*.8,d=(R()-.5)*.8,y=1.7+R()*.7,c=[0xff4040,0xffc21a,0x4aa0ff,0x5dff7a][R()*4|0];b.add(G.sph,c,{p:at(w,u,y,d),s:[.17,.21,.17]});C(w,0xeeeeee,u*.5,y/2,d*.5,.006,y);}}}
    else if(z===1){/* the pool rooms: white tiles and warm still water */for(const s_ of[-1,1])e.add(G.box,0xe8fbff,{p:[o.x+s_*1.8,MY+H-.04,o.z],s:[.5,.05,2.4],glow:1.9});L([o.x,MY+3.8,o.z],0xc8f4ff,1.35,10);L([o.x,MY+.7,o.z],0x40d0e0,.7,6);const w_=new THREE.Mesh(new THREE.PlaneGeometry(CS,CS).rotateX(-PI/2),k.water());w_.position.set(o.x,MY+.24,o.z);deep.add(w_);
-    if(R()<.6)for(const[a,c]of[[-1.95,-1.95],[1.95,1.95],[1.95,-1.95],[-1.95,1.95]]){if(R()<.3)continue;b.add(G.cyl,0xe8f4f4,{p:[o.x+a,MY+H/2,o.z+c],s:[.34,H,.34]});b.add(G.cyl,0x8ac8d0,{p:[o.x+a,MY+.4,o.z+c],s:[.37,.3,.37]});solids.push([o.x+a,o.z+c,.36,0,9,1]);}
+    if(R()<.6)for(const[a,c]of[[-1.95,-1.95],[1.95,1.95],[1.95,-1.95],[-1.95,1.95]]){if(R()<.3||k.near(o.x+a,o.z+c))continue;b.add(G.cyl,0xe8f4f4,{p:[o.x+a,MY+H/2,o.z+c],s:[.34,H,.34]});b.add(G.cyl,0x8ac8d0,{p:[o.x+a,MY+.4,o.z+c],s:[.37,.3,.37]});solids.push([o.x+a,o.z+c,.36,0,9,1]);}
     else if(wl[0]){const w=wl[0];for(let i=0;i<5;i++)B(w,0xeaf6f6,0,2.2-i*.42,.4+i*.42,1.2,.42,.44,{});for(const s of[-1,1])C(w,0xb8c4c8,s*.62,1.3,1.4,.03,1.6);S(w,0,1.2,.62,1.2,1);}
     if(R()<.3){const w=cor(o,1.9);b.add(G.sph,0xffe040,{p:at(w,0,.34,0),s:[.16,.13,.19]}).add(G.sph,0xffe040,{p:at(w,0,.5,.1),s:[.1,.1,.1]}).add(G.cone5,0xff8a20,{p:at(w,0,.49,.22),r:[PI/2,w.ry,0],s:[.04,.08,.04]});}}
    else{/* the pipe level */const dead=R()<.35;m.add(G.box,0x6a6c70,{p:[o.x,MY+H-.12,o.z],s:[1.6,.1,.3]});e.add(G.box,dead?0x3a3c40:0xd8ecff,{p:[o.x,MY+H-.19,o.z],s:[1.5,.04,.2],glow:dead?0:2.3});if(!dead)L([o.x,MY+3,o.z],0xc8dcff,1,8.5);for(const[d,r,c]of[[2.9,.16,0x7a4a30],[2.5,.1,0x5a6670],[-2.8,.2,0x4a5258]]){m.add(G.cyl,c,{p:[o.x,MY+H-.45,o.z+d],r:[0,0,PI/2],s:[r,CS,r]});m.add(G.cyl,c,{p:[o.x+d,MY+H-.85,o.z],r:[PI/2,0,0],s:[r,CS,r]});}
@@ -68,7 +68,7 @@ export function furnish(k,x){const{TH,R,deep,MY,CS,open,light,solids}=k,{b,m,e,c
   if(id==='sch'){const dead=R()<.3&&!o.st;strip(o,H,0xfff2d0,!dead,2,1.7);if(!dead)L([o.x,MY+2.8,o.z],z===2?0xc8dcff:0xffe8b8,1.05,8.5);if(o.st)continue;
    if(z===1){/* classroom */let done=0;for(const w of wl){if(!done){done=1;P(w,chalk(R()*3|0),0,1.75,.05,3.4,1.42);B(w,0x7a5230,0,1.75,.02,3.6,1.6,.04);B(w,0x7a5230,0,.98,.08,3.4,.05,.12);B(w,0x6a4424,.2,.72,1,1.5,.07,.6);B(w,0x5a381c,.2,.36,1.24,1.4,.68,.05);S(w,.2,1,.75,.3,.8);b.add(G.sph,0x3a7ac0,{p:at(w,-.3,.98,1),s:.17});C(w,0xb08030,-.3,.78,1,.09,.05);}
       else if(R()<.7){/* windows with the moon behind them */for(const s of[-1,1]){B(w,0xd8d2c0,s*1.3,1.8,.04,1.5,1.6,.06);B(w,0x2a4668,s*1.3,1.8,.07,1.34,1.44,.03,{b:e,glow:.9});B(w,0xd8d2c0,s*1.3,1.8,.09,.05,1.44,.03);B(w,0xd8d2c0,s*1.3,1.8,.09,1.34,.05,.03);}L(at(w,0,1.9,1.2),0x6a9aff,.8,6.5);}}
-    for(const a of[-1,1])for(const s of[-1,1]){if(R()<.15)continue;const w=fr(o.x+a*2.1,o.z+s*2.1,0,1),tip=R()<.2;if(tip){B(w,0xc89a5a,0,.3,0,.7,.05,.5,{rz:1.3});B(w,0x5a5e64,.2,.2,0,.5,.04,.4);S(w,0,0,.35,.3,.5);}else{B(w,0xc89a5a,0,.72,0,.72,.05,.52);for(const p of[-.3,.3])for(const q of[-.2,.2])B(w,0x5a5e64,p,.36,q,.04,.72,.04);if(R()<.5)B(w,0xf0ece0,.05,.755,0,.22,.01,.3,{r:R()});chair(w,0,.52,[0x2a6ab0,0xb03a2a,0x3a8a4a][R()*3|0]);S(w,0,0,.38,.28,.8);}}}
+    for(const a of[-1,1])for(const s of[-1,1]){if(R()<.15||k.near(o.x+a*2.1,o.z+s*2.1))continue;const w=fr(o.x+a*2.1,o.z+s*2.1,0,1),tip=R()<.2;if(tip){B(w,0xc89a5a,0,.3,0,.7,.05,.5,{rz:1.3});B(w,0x5a5e64,.2,.2,0,.5,.04,.4);S(w,0,0,.35,.3,.5);}else{B(w,0xc89a5a,0,.72,0,.72,.05,.52);for(const p of[-.3,.3])for(const q of[-.2,.2])B(w,0x5a5e64,p,.36,q,.04,.72,.04);if(R()<.5)B(w,0xf0ece0,.05,.755,0,.22,.01,.3,{r:R()});chair(w,0,.52,[0x2a6ab0,0xb03a2a,0x3a8a4a][R()*3|0]);S(w,0,0,.38,.28,.8);}}}
    else{for(const w of wl){const t=R();if(t<.72){/* lockers */const c=z===2?0x2a5a9a:R()<.5?0xa83a34:0x2f7a6a;for(let i=0;i<8;i++){const u=-1.82+i*.52,op=R()<.1;B(w,c,u,1,.25,.5,1.95,.48);if(op){B(w,0x0c0c0e,u,1.05,.495,.42,1.7,.01);B(w,c,u-.24,1.05,.7,.03,1.8,.44);}else{B(w,0x16181a,u,1.7,.495,.26,.02,.01);B(w,0x16181a,u,1.62,.495,.26,.02,.01);B(w,0xd8dce0,u+.17,1.02,.51,.03,.12,.04,{b:m});}}B(w,0x4a4c50,0,.04,.24,4.2,.08,.46);S(w,0,.25,2.1,.27,2);if(R()<.4)P(w,plate(['CLASS 3B','GYM','NO RUNNING','EXAM TODAY'][R()*4|0],'#e8e4d4','#24409a'),0,2.5,.05,1.3,.38);}
       else if(t<.86){/* notice board */B(w,0x7a5230,0,1.6,.03,2.6,1.5,.05);B(w,0xb8864a,0,1.6,.06,2.45,1.35,.02);for(let i=0;i<11;i++)B(w,[0xf4f0e0,0xffe070,0x9ad0ff,0xff9a9a][R()*4|0],-1.05+R()*2.1,1.15+R()*.9,.08+i*.001,.22+R()*.14,.28,.005,{rz:(R()-.5)*.4});}
       else P(w,blood(['LATE AGAIN','SCHOOL IS OVER','HELP'][R()*3|0]),0,1.7,.02,2.4,.95,-.06);}
