@@ -65,10 +65,16 @@ Change the number in `version.json` with every upload. The page asks for it firs
 ## HORRIFIC (shooting mode)
 
 - `horrific.js` holds everything: the lobby, both arenas, guns, levels, bots and matches. Go through the red HORRIFIC portal in the lobby.
-- Three NPCs start a match: War (4 against 4, first to 30), 1v1 (first to 5), 2v2 (first to 12). Friends standing in the HORRIFIC lobby join, bots fill the other places.
-- The 12 guns, their prices, levels, powers, models, effects and sounds are in `guns.js` (`GUNS`). Coins and XP are in `PAY`.
+- Three NPCs start a match: War (two armies, 8 against 8 alone on a computer, 6 against 6 online, 5 against 5 on a Quest, first to 50), 1v1 (first to 5), 2v2 (first to 12). Friends standing in the HORRIFIC lobby join, bots fill the other places.
+- The 18 guns, their prices, levels, powers, models, effects and sounds are in `guns.js` (`GUNS`). Coins and XP are in `PAY`.
 - VR: right trigger shoots, A reloads, Y swaps guns. Computer: click, right click to aim, R, Q.
 
 ## Ranks
 
 - `RANKS` in game.js. Only a fingerprint of each secret code is stored, never the code. Players type theirs on the RANK tab of the lobby computer.
+
+## The War map
+
+- `war.js` builds the battlefield on a 1 metre grid: trenches, bunkers, bomb holes, the broken house, the tank. Change `front()` to move the front trench and `CR` for the bomb holes.
+- Grenades (`NK`), fire bombs, smoke, planes (`air`), bombs from far away (`art`) and the big guns in the bunkers (`NEST`) are in `horrific.js`.
+- Four kills without dying calls the planes. Ammo boxes and red cross boxes are in the trenches.

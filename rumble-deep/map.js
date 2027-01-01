@@ -59,7 +59,7 @@ export const offMap=p=>mapId&&p.y<-7&&(TH.st==='block'?blockOut(p.x,p.z):rimOut(
 export const SX=200,sand=new THREE.Group();sand.visible=false;scene.add(sand);
 export function sandAir(x,y,z){const a=x-SX;return Math.min((1-Math.sqrt((a/25)**2+(y/14)**2+(z/25)**2))*12+(fbm(x*.1,y*.1+4,z*.1)-.5)*6,y);}
 /* two shop rooms, also off to the side: monsters at z=80, cosmetics at z=-80 */
-export const ROOM={m:{x:SX,z:80,hx:20.6,hz:8.6},c:{x:SX,z:-80,hx:11,hz:13},x:{x:SX,z:-160,hx:9,hz:6},h:{x:SX,z:-240,hx:9,hz:12,H:4.6},w:{x:SX,z:-330,hx:26,hz:20,H:10},d:{x:SX,z:-420,hx:13,hz:15,H:8}},CEIL=4.5,HALL={x:SX,z:160,hx:10,hz:8},PICK={x:SX+32,z:160,hx:20,hz:8};
+export const ROOM={m:{x:SX,z:80,hx:20.6,hz:8.6},c:{x:SX,z:-80,hx:11,hz:13},x:{x:SX,z:-160,hx:9,hz:6},h:{x:SX,z:-240,hx:9,hz:16.5,H:4.6},w:{x:SX,z:-330,hx:44,hz:30,H:28},d:{x:SX,z:-420,hx:13,hz:15,H:8}},CEIL=4.5,HALL={x:SX,z:160,hx:10,hz:8},PICK={x:SX+32,z:160,hx:20,hz:8};
 const boxAir=(q,x,z)=>Math.min(q.hx-Math.abs(x-q.x),q.hz-Math.abs(z-q.z)),lobAir=(x,y,z)=>Math.min(Math.max(boxAir(HALL,x,z),boxAir(PICK,x,z),Math.min(2.6-Math.abs(x-(SX+11)),1.4-Math.abs(z-160),2.9-y)),y,CEIL-y);
 export const roomOf=z=>z>0?ROOM.m:z<-380?ROOM.d:z<-280?ROOM.w:z<-200?ROOM.h:z<-120?ROOM.x:ROOM.c;
 export const roomAir=(x,y,z)=>{if(z>120)return lobAir(x,y,z);const q=roomOf(z);return Math.min(q.hx-Math.abs(x-q.x),q.hz-Math.abs(z-q.z),y,(q.H||CEIL)-y);};

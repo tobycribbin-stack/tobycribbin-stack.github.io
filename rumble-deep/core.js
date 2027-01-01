@@ -26,6 +26,7 @@ export const rig=new THREE.Group();rig.add(camera);scene.add(rig);
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,samples:2}));
 composer.addPass(new RenderPass(scene,camera));
 export const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.3,.55,.9);composer.addPass(bloom);
+/* one broken pixel must never turn the whole screen black */{const m=bloom.materialHighPassFilter,a_='vec4 texel = texture2D( tDiffuse, vUv );';if(m.fragmentShader.includes(a_)){m.fragmentShader=m.fragmentShader.replace(a_,a_+' if(any(isnan(texel))||any(isinf(texel)))texel=vec4(0.);texel=min(texel,vec4(80.));');m.needsUpdate=true;}}
 composer.addPass(new OutputPass());
 export let gfx={bloom:!isQuest};
 export function resize(){if(renderer.xr.isPresenting)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
