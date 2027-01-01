@@ -57,7 +57,7 @@ export function makeMods(D){const{S,W,P,nf,sfx,puff}=D,q=W.ROOM.x,room=W.rooms.x
  const C=V3(),v=V3(),rq=new THREE.Quaternion();
  M.place=()=>{D.camera.getWorldPosition(C);if(D.xr()){const a=D.arm('L');if(!a)return;const d=a.distanceTo(C),s=Math.max(.9,Math.min(2.4,d/.62));a.y+=(PH*.5+.1)*s;/* a bit towards the middle of your view */a.add(v.set(.17*s,0,0).applyQuaternion(D.camera.getWorldQuaternion(rq)).setY(0));menu.position.lerp(a,menu.position.distanceTo(a)>1?1:.55);menu.scale.setScalar(s);menu.lookAt(C);}
   else{D.camera.getWorldQuaternion(rq);menu.position.set(-.5,0,-1).applyQuaternion(rq).add(C);menu.scale.setScalar(1.75);menu.quaternion.copy(rq);}menu.updateMatrixWorld();};
- M.press=i=>{if(!MODS[i]||cool>0)return;cool=.3;if(D.xr())D.buzz('R',.8,50);M.toggle(MODS[i].k);};
+ M.press=i=>{if(!MODS[i]||cool>0)return;cool=.3;if(D.xr())D.buzz('R',.8,50);M.toggle(MODS[i].k);if(i===0||MODS[i].k==='mega')cool=1;/* your arm has just changed length: do not press it twice */};
  /* point and pull the trigger */
  M.ray=()=>{if(!M.open)return null;const h=D.ray.intersectObject(menu)[0];return h?row(h.uv):null;};
  /* ---------- platforms, radar ---------- */
