@@ -158,7 +158,7 @@ function reach(dt){const c=camera.position;if(AN.distanceToSquared(c)>.3)AN.copy
  if(to>RC.d){if(dn<.5)RC.d=Math.min(to,RC.d+dt*.45);}else if(try_)RC.d=Math.max(to,RC.d-dt*1.1);else if(RC.sw>.3)RC.d=Math.max(to,RC.d-dt*.15);
  /* hands resting, on your lap say: the floor waits just under them */else if(m>.24)RC.d=Math.max(Math.min(RC.d,clamp(m+.03,.33,RC.max)),RC.d-dt*.3);}
 /* your hand -> the ape's hand. Between your shoulder and RC.d the ape's arm goes all the way down to the floor, however far that really is for you */
-function armP(h){const i=hd[h];if(i===null)return null;const m=isMon(),s0=Math.min(.2,RC.d-.34),A=m||MD.open?1:MD.arm()/* normal arms while the menu is open, so you can press it */,g=RUN.gain*A*clamp(.56/RC.d,1,1.4),gy=m?2:1.75;
+function armP(h){const i=hd[h];if(i===null)return null;const m=isMon(),s0=Math.min(.2,RC.d-.34),A=m||MD.open?1:MD.arm()/* normal arms while the menu is open, so you can press it */,g=(MD.open?1.7:RUN.gain)*A*clamp(.56/RC.d,1,1.4),gy=m?2:1.75;
  _s.copy(AN);_s.y-=s0;const v=gp[i].position.clone().sub(_s),dn=-v.y,c=Math.max(.2,(RC.d-s0)/(1+(A-1)*.25)),F=(m?eyeT():EY.h)-.2,far=smooth(.5,.64,Math.hypot(v.x,v.z));v.x*=g;v.z*=g;v.y=dn<=0?-dn*gy*A:dn<c?-F*dn/c:-F-(dn-c)*gy;/* arms stretched right out in front point where you point them */if(far>0&&dn>0)v.y+=(Math.max(v.y,-gy*Math.max(0,dn+s0-.2)-(m?.45:.1))-v.y)*far;_s.y=AN.y-.2;return v.add(_s);}
 const armW=h=>armP(h)?.applyQuaternion(rig.quaternion).add(rig.position)||null;
 const busy=h=>pull[h]||carry[h]||held[h]||rh[h];
