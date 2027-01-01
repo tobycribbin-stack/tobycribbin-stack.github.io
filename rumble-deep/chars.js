@@ -1,5 +1,5 @@
 // Characters: the crystal apes, cosmetics, monsters, Old Gnash
-import {GHOULS,beastArm as picArm} from './ghouls.js';
+import {GHOULS,GORE,goreMat,beastArm as picArm} from './ghouls.js';
 import {BEASTS,sculptArm} from './beasts.js';
 export const beastArm=(id,s)=>BEASTS[id]?sculptArm(id,s):picArm(id,s);
 import {THREE,V3,G,Batch,sculpt,smin,ell,caps,furMat,STYLE,U,propMat,metalMat,gemMat,softMat,glow,clamp,lerp,noise,fbm,puff,rnd,isQuest,rng32} from './core.js';
@@ -107,19 +107,20 @@ export function makeItem(slot,id,side=1){
 }
 
 const RED=0x8a0c12,DK=0x4a0508,BONE=0xe8dcc0;const grimR=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.25});
-const STUMP=(()=>{const b=new Batch().add(G.dod,RED,{s:[.085,.05,.085]}).add(G.cyl6,BONE,{p:[0,.05,0],s:[.026,.1,.026]});for(let i=0;i<8;i++){const a=i*.8;b.add(G.cone5,i%2?RED:DK,{p:[Math.cos(a)*.065,.03,Math.sin(a)*.065],r:[Math.sin(a)*.7,0,-Math.cos(a)*.7],s:[.022,.12,.022]});}return b.geo();})();
-const NECK=(()=>{const b=new Batch().add(G.dod,RED,{s:[.1,.05,.1]});for(let i=0;i<4;i++)b.add(G.dod,BONE,{p:[0,-.05-i*.045,.01*i],s:[.032,.026,.032]});for(let i=0;i<7;i++){const a=i*.9;b.add(G.cone5,i%2?RED:DK,{p:[Math.cos(a)*.075,-.05,Math.sin(a)*.075],r:[PI,0,0],s:[.022,.13+.03*(i%3),.022]});}return b.geo();})();
+
+const NECK=GORE.neck;
 /* long arm bone pulled out of the shoulder, with torn tendons */
-const ARMB=(()=>{const b=new Batch().add(G.cyl6,BONE,{p:[0,.13,0],s:[.027,.28,.027]}).add(G.dod,BONE,{p:[.018,.28,0],s:[.05,.043,.045]}).add(G.dod,BONE,{p:[-.028,.27,0],s:.03});for(let i=0;i<6;i++){const a=i*1.05,l=.09+.05*(i%3);b.add(G.tube([[Math.cos(a)*.055,0,Math.sin(a)*.055],[Math.cos(a)*.075,l*.6,Math.sin(a)*.075],[Math.cos(a)*.1,l,Math.sin(a)*.09]],.011,6),i%2?RED:0xc4757a);}return b.geo();})();
+const ARMB=GORE.armb;
 /* whole spine that comes away with the head */
-const SPINE=(()=>{const b=new Batch();for(let i=0;i<10;i++){const y=-.05-i*.047,z=Math.sin(i*.45)*.035;b.add(G.dod,BONE,{p:[0,y,z],r:[i,i,0],s:[.036-.0012*i,.024,.034]}).add(G.cone5,BONE,{p:[0,y,z+.045],r:[1.8,0,0],s:[.012,.05,.012]});for(const s of[-1,1])b.add(G.box,BONE,{p:[s*.035,y,z],s:[.04,.011,.014]});if(i%2)b.add(G.dod,RED,{p:[.018,y+.02,z-.02],s:[.022,.028,.018]});}for(let i=0;i<5;i++){const a=i*1.3;b.add(G.tube([[Math.cos(a)*.06,-.02,Math.sin(a)*.06],[Math.cos(a)*.075,-.12,Math.sin(a)*.07],[Math.cos(a)*.05,-.2-.03*i,Math.sin(a)*.09]],.012,8),i%2?RED:0xc4757a);}return b.geo();})();
+const SPINE=GORE.spine;
 /* ribcage, lower spine and insides hanging out of a torn torso */
-const CHEST=(()=>{const b=new Batch();for(let i=0;i<8;i++)b.add(G.dod,BONE,{p:[0,.06-i*.05,.07+Math.sin(i*.5)*.02],r:[i,0,0],s:[.036,.026,.034]});for(let i=0;i<5;i++)for(const s of[-1,1])b.add(G.tor(.165-.016*i,.014,PI*.82,10),BONE,{p:[0,.05-i*.052,-.01],r:[PI/2+.25,0,s>0?-PI*.41:PI*.59]});b.add(G.sph,0x7a1016,{p:[-.06,-.02,-.03],s:[.06,.09,.05]}).add(G.sph,0x7a1016,{p:[.06,-.02,-.03],s:[.06,.09,.05]}).add(G.sph,0x9a1018,{p:[.01,-.03,-.08],s:[.04,.05,.035]});for(let k=0;k<4;k++){const P=[];for(let i=0;i<8;i++)P.push([Math.sin(i*1.5+k*1.7)*.1,-.12-i*.04,Math.cos(i*1.3+k)*.07]);b.add(G.tube(P,.026,24),k%2?0xb0525a:0xc4757a);}return b.geo();})();
+const CHEST=GORE.chest;
 /* what is left in the shoulder: socket and a few cracked ribs */
-const SOCK=(()=>{const b=new Batch().add(G.dod,RED,{s:[.095,.05,.095]}).add(G.sph,DK,{p:[0,.03,0],s:[.05,.02,.05]});for(let i=0;i<4;i++)b.add(G.cyl6,BONE,{p:[-.045+i*.03,.06,-.03+.02*(i%2)],r:[.2*(i-1.5),0,.25*(1.5-i)],s:[.011,.1+.03*(i%2),.011]});for(let i=0;i<8;i++){const a=i*.8;b.add(G.cone5,i%2?RED:DK,{p:[Math.cos(a)*.075,.03,Math.sin(a)*.075],r:[Math.sin(a)*.7,0,-Math.cos(a)*.7],s:[.022,.12,.022]});}return b.geo();})();
-export const boneBit=()=>new THREE.Mesh(BB,grimR);const BB=new Batch().add(G.cyl6,BONE,{s:[.013,.11,.013]}).add(G.dod,RED,{p:[0,.055,0],s:.018}).geo();
+const SOCK=GORE.sock;
+export const boneBit=()=>new THREE.Mesh(GORE.bone,goreMat);
 export {grimR};
-export function gutBits(){const o=[];const M=b=>new THREE.Mesh(b.geo(),grimR);for(let k=0;k<3;k++){const P=[];for(let i=0;i<9;i++)P.push([Math.sin(i*1.7+k)*.11,Math.cos(i*2.1)*.05,i*.055-.22]);o.push(M(new Batch().add(G.tube(P,.03,26),k?0xb0525a:0xc4757a)));}const r=new Batch();for(let i=0;i<5;i++)for(const s of[-1,1])r.add(G.tor(.14-.008*i,.013,PI*.8,9),BONE,{p:[0,i*.055-.12,0],r:[PI/2+.2,0,s>0?-PI*.4:PI*.6]});for(let i=0;i<6;i++)r.add(G.dod,0xcdbf9e,{p:[0,i*.05-.12,.12],s:.028});r.add(G.sph,RED,{p:[0,0,0],s:[.1,.12,.08]});o.push(M(r),M(new Batch().add(G.sph,0x9a1018,{s:[.06,.075,.055]}).add(G.cyl6,0xc4757a,{p:[.02,.08,0],r:[0,0,-.4],s:[.018,.06,.018]})),M(new Batch().add(G.sph,0x5a1016,{s:[.11,.05,.075]})));for(let i=0;i<5;i++)o.push(M(new Batch().add(G.dod,i%2?RED:DK,{s:[.05,.035,.045]})));return o;}
+/* everything that was inside */
+export const gutBits=()=>['gut0','gut1','heart','liver','lung','lung','ribs','chunk1','chunk3'].map(k=>new THREE.Mesh(GORE[k],goreMat));
 /* ================= THE APE ================= */
 const _a=V3(),_b=V3(),_c=V3(),_d=V3(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_eu=new THREE.Euler();
 const RM=new THREE.Matrix4(),PV=V3();
@@ -163,7 +164,7 @@ export class Ape{
  }
  /* part: 0 left arm, 1 right arm, 2 head, 3 body. Returns a loose copy in world space */
  tear(part){if(this.lost.has(part))return null;this.g.updateMatrixWorld(true);this.lost.add(part);const src=part<2?[this.up[part],this.fo[part],this.hand[part]]:part===2?[this.head]:[this.torso],o=new THREE.Group(),c=V3();src[part<2?1:0].getWorldPosition(c);o.position.copy(c);for(const m of src){const q=m.clone(true);m.matrixWorld.decompose(q.position,q.quaternion,q.scale);q.position.sub(c);q.visible=true;q.traverse(x=>x.layers.set(0));o.add(q);m.visible=false;}
-  const w=new THREE.Mesh(part===2?SPINE:part===3?CHEST:ARMB,grimR);if(part<2){w.position.setFromMatrixPosition(this.up[part].matrixWorld).sub(c);w.quaternion.setFromUnitVectors(V3(0,1,0),V3(0,-1,0).applyQuaternion(this.up[part].getWorldQuaternion(new THREE.Quaternion())));}else{w.position.y=part===2?-.17:-.4;w.quaternion.copy((part===2?this.head:this.torso).getWorldQuaternion(new THREE.Quaternion()));}o.add(w);o.userData.part=part;if(part<3){const s=new THREE.Mesh(part<2?SOCK:NECK,grimR);if(part===2)s.rotation.x=PI;if(part<2){s.position.set(part?.25:-.25,.1,0);s.rotation.z=(part?-1:1)*1.5;}else s.position.set(0,.2,-.02);this.torso.add(s);(this.stumps||=[]).push(s);}return o;}
+  const w=new THREE.Mesh(part===2?SPINE:part===3?CHEST:ARMB,goreMat);if(part<2){w.position.setFromMatrixPosition(this.up[part].matrixWorld).sub(c);w.quaternion.setFromUnitVectors(V3(0,1,0),V3(0,-1,0).applyQuaternion(this.up[part].getWorldQuaternion(new THREE.Quaternion())));}else{w.position.y=part===2?-.17:-.4;w.quaternion.copy((part===2?this.head:this.torso).getWorldQuaternion(new THREE.Quaternion()));}o.add(w);o.userData.part=part;if(part<3){const s=new THREE.Mesh(part<2?SOCK:NECK,goreMat);if(part===2)s.rotation.x=PI;if(part<2){s.position.set(part?.25:-.25,.1,0);s.rotation.z=(part?-1:1)*1.5;}else s.position.set(0,.2,-.02);this.torso.add(s);(this.stumps||=[]).push(s);}return o;}
  /* place every limb straight from ragdoll points (world space, this.g at the origin) */
  rag(q){const{hd,nk,pv,sl,sr}=q;const up=_a.subVectors(nk,pv).normalize(),r=_b.subVectors(sr,sl),z=_c.crossVectors(r,up).normalize();r.crossVectors(up,z);RM.makeBasis(r,up,z);this.torso.quaternion.setFromRotationMatrix(RM);this.torso.position.copy(nk).addScaledVector(up,-.2);
   const hu=_a.subVectors(hd,nk).normalize(),hr=_b.subVectors(sr,sl),hz=_c.crossVectors(hr,hu).normalize();hr.crossVectors(hu,hz);RM.makeBasis(hr,hu,hz);this.head.quaternion.setFromRotationMatrix(RM);this.head.position.copy(hd);
@@ -217,7 +218,10 @@ export const MONS=[
  {id:'nan',name:'Nan',price:900000,r:4,d:'Runs when you look away. Very long arms',sp:7.1,ai:1.08,shy:1,reach:2.1,how:'She only moves when nobody looks at her, and her arms are long. Keep your eyes on her.'},
  {id:'wail',name:'The Wailer',price:2500000,r:4,d:'Kills the lights and charges out of the dark',sp:7.3,ai:1.06,dark:1,burst:1,sniff:1,reach:1.9,how:'The lights die when he is near. Turn a corner before he charges.'},
  {id:'barb',name:'Barb',price:2000000,r:4,d:'Shoots spikes out of his hand',sp:6.9,ai:1,reach:1.8,walk:1,shoot:1,how:'When he stops and lifts his hand, move. The spikes fly straight.'},
- {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers that smash apes to bits',sp:7,ai:1.02,burst:1,reach:2.8,walk:1,smash:1,how:'One hit from those hammers and you are in pieces. Do not let him get close.'}];
+ {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers that smash apes to bits',sp:7,ai:1.02,burst:1,reach:2.8,walk:1,smash:1,how:'One hit from those hammers and you are in pieces. Do not let him get close.'},
+ {id:'dredger',name:'The Dredger',price:3000000,r:4,d:'Fires a grapple hook and drags you in',sp:6.8,ai:1,reach:1.9,walk:1,grap:1,how:'He fires a hook and reels you in. Keep a wall between you.'},
+ {id:'glare',name:'Glare',price:3500000,r:4,d:'Its giant eye shoots a laser',sp:6.9,ai:1,reach:1.8,walk:1,beam:1,how:'When the eye lights up, get out of its sight. The laser cuts you apart.'},
+ {id:'skewer',name:'Skewer',price:4000000,r:4,d:'Hands are bone spears that go right through you',sp:7.1,ai:1.03,reach:2.6,walk:1,spear:1,how:'Those spears go straight through you, and they are long. Stay far away.'}];
 export function makeMon(id){return BEASTS[id]?BEASTS[id]():GHOULS[id]?GHOULS[id]():gnash();}
 let ballG;export function furBall(id){const f=item('fur',id),n=isQuest?4:8,u={uC1:{value:new THREE.Color(f.c[0])},uC2:{value:new THREE.Color(f.c[1])},uStyle:{value:f.st||0},uLen:{value:.05},uShells:{value:n-1},uDen:{value:90}};ballG||=sculpt([-.25,-.25,-.25],[.25,.25,.25],.03,(x,y,z)=>Math.hypot(x,y,z)-.17,()=>[0x333333,1]);return furPart(ballG,furMat(u),n);}
 /* pickaxes: shaft along +y from the hand, head at top */

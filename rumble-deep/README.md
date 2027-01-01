@@ -38,6 +38,9 @@ Walking into Be the Monster takes you to a lobby. Either a game is already on (w
 Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. Patches walks with the left joystick, like Old Sledge. A crouches (apes only notice him when he is right next to them), and the trigger pushes spikes out of that hand. On a computer: right click for spikes, X to crouch.
 - Old Sledge walks with the left joystick too (A crouches). Swing his hammers and whoever they hit is smashed to pieces, or slam the ground to smash everyone close by. On a computer, click to slam.
 - Cinder and Barb walk with the left joystick. Cinder: A crouches. Barb: A shoots three spikes from his right hand (hold to keep shooting), B crouches. On a computer: right click shoots, X crouches.
+- The Dredger (hook) and Glare (laser eye): left joystick walks, hold A or the right trigger to fire, B crouches. Skewer: stab with your hands, swing hard to throw the body off, A crouches. On a computer: hold right click to fire, click to stab, X crouches.
+- After the map vote there is a mode vote. **1 Monster**: survive 2 minutes. **Infection**: whoever is caught becomes a monster too (2,500 coins if everyone gets infected). **Shapeshifter**: the monster looks like an ape; A (Q on a computer) changes it back and forth. In that mode fire with the trigger and crouch with B.
+- Nothing invisible stops you: the outdoor maps end in a cliff you can climb and fall off, and the woods can be walked through.
 - Widebrow, Nan and The Wailer move with your arms like the other legless ones (cut from pictures, `art/wide|nan|wail`).
 
 ## Wardrobe

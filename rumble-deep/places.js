@@ -1,6 +1,6 @@
 // The voting maps. Indoor rooms are furnished in rooms.js; the outdoor ones (Canyon, Forest, Jungle, Graveyard) are built here. They share the maze grid with the cave so the monsters and bots can find their way,
 // but the walls, the sky, the ground and everything in them are built here.
-import {THREE,V3,G,Batch,surfaceNets,noise,fbm,clamp,smooth,U,caveMat,propMat,metalMat,gemMat,isQuest} from './core.js';
+import {THREE,V3,G,Batch,surfaceNets,noise,fbm,clamp,smooth,U,caveMat,propMat,metalMat,gemMat,isQuest,rng32} from './core.js';
 import {ZONES,zoneMap,furnish,eyes,card} from './rooms.js';
 import {worldAir,buildWorld} from './worlds.js';
 const NEW={hall:1,cave:1,mine:1,block:1};
@@ -50,8 +50,28 @@ export function placeAir(k,x,y,z){if(NEW[k.TH.st])return worldAir(k,x,y,z);const
    if(o.e){const t=clamp((x-cx)/CS,0,1);d=Math.max(d,TH.tube-Math.hypot(x-cx-t*CS,z-cz));}if(o.s){const t=clamp((z-cz)/CS,0,1);d=Math.max(d,TH.tube-Math.hypot(x-cx,z-cz-t*CS));}}
   if(TH.st==='canyon')d+=(noise(x*.35,y*.12,z*.35)-.5)*2.2+(noise(3,y*1.5,1)-.5)*.75+up*.1;else d+=(noise(x*.5,2,z*.5)-.5)*1.4+up*.12;}
  return d;}
+/* the low grassy banks between the trees: you can walk straight up them */
+const bank=(k,x,z)=>{const p=placeAir(k,x,k.MY,z);return p>0?0:smooth(0,2.2,-p)*(.3+noise(x*.4,7,z*.4)*.7);};
+export const mesa=(x,z)=>7.2+noise(x*.09,4,z*.09)*3.4;
+/* how high the land is here (metres above the path) */
+export function land(k,x,up,z){const t=k.TH.st;if(t==='canyon'){if(up<5)return 0;const h=mesa(x,z);return up+.45>=h&&placeAir(k,x,k.MY+h-.3,z)<.05?h:0;}const H=k.hf;if(!H)return 0;const a=clamp((x-H.x)/.5,0,H.w-1.01),b=clamp((z-H.z)/.5,0,H.d-1.01),i=a|0,j=b|0,u=a-i,v=b-j,q=j*H.w+i;return(H.v[q]*(1-u)+H.v[q+1]*u)*(1-v)+(H.v[q+H.w]*(1-u)+H.v[q+H.w+1]*u)*v;}
+export function outAir(k,x,y,z){const up=y-k.MY;if(k.TH.st==='canyon')return rimAir(k,x,y,z,Math.min(up,Math.max(placeAir(k,x,y,z),(up-mesa(x,z))*.9)));let d=up-land(k,x,up,z);if(k.TH.id==='grv'&&up<1.7)d=Math.min(d,Math.max(Math.abs(placeAir(k,x,k.MY+.4,z)+.16)-.12,up-1.55));/* the iron fence */return rimAir(k,x,y,z,d);}
 /* things you cannot walk through: [x,z,half width,half depth,height,round] */
-export function solidAir(L,x,y,z,MY,d){for(const s of L){const dx=x-s[0],dz=z-s[1];if(dx>4||dx<-4||dz>4||dz<-4)continue;const h=y-MY-s[4],o=s[5]?Math.hypot(dx,dz)-s[2]:Math.max(Math.abs(dx)-s[2],Math.abs(dz)-s[3]);d=Math.min(d,Math.max(o,h));}return d;}
+const SH={m:new Map(),n:0},NONE=[];export const solidClear=()=>{SH.m.clear();SH.n=0;};
+/* only look at the things close by */
+const nearS=(L,x,z)=>{for(;SH.n<L.length;SH.n++){const s=L[SH.n],w=s[2]+1.5,d=(s[5]?s[2]:s[3])+1.5;for(let i=Math.floor((s[0]-w)/4);i<=Math.floor((s[0]+w)/4);i++)for(let j=Math.floor((s[1]-d)/4);j<=Math.floor((s[1]+d)/4);j++){const k=i*4096+j;let a=SH.m.get(k);if(!a)SH.m.set(k,a=[]);a.push(s);}}return SH.m.get(Math.floor(x/4)*4096+Math.floor(z/4))||NONE;};
+/* the top of whatever you could be standing on */
+export function solidTop(L,x,y,z,MY,f){for(const s of nearS(L,x,z)){const t=MY+s[4];if(t<=f||t>y+.34)continue;const dx=Math.abs(x-s[0]),dz=Math.abs(z-s[1]);if(s[5]?Math.hypot(dx,dz)<s[2]+.1:dx<s[2]+.1&&dz<s[3]+.1)f=t;}return f;}
+/* ---- the edge of an outdoor map is a real cliff that you can see, climb and fall off ---- */
+export const RIM=12.5;const rimN=(x,y,z)=>(noise(x*.22+7,y*.3,z*.22)-.5)*1.8;
+export function rimAir(k,x,y,z,d){const B=k.bd;if(!B)return d;const e=Math.min(x-B.x0,B.x1-x,z-B.z0,B.z1-z);if(e>1.6)return Math.min(d,Math.max(1.2,e-1));const up=y-k.MY,q=Math.max(e-.9+rimN(x,up,z),up-RIM,-3.4-e);return e<-.6?q:Math.min(d,q);}
+export const rimOut=(k,x,z)=>{const B=k.bd;return!!B&&Math.min(x-B.x0,B.x1-x,z-B.z0,B.z1-z)<-3.6;};
+function rim(k,C1,C2,C3){const{x0,x1,z0,z1}=k.bd,P=[],I=[],q=isQuest?1.5:1.1,ny=Math.round(RIM/q),pts=[];for(let x=x0;x<x1;x+=q)pts.push([x,z0,0,1]);for(let z=z0;z<z1;z+=q)pts.push([x1,z,-1,0]);for(let x=x1;x>x0;x-=q)pts.push([x,z1,0,-1]);for(let z=z1;z>z0;z-=q)pts.push([x0,z,1,0]);const n=pts.length,m=ny+4;
+ pts.forEach(([x,z,a,c])=>{const put=(o,y)=>P.push(clamp(x+a*o,x0-3.4,x1+3.4)-(a===0?0:0),k.MY+y,z+c*o);for(let j=0;j<=ny;j++){const y=j/ny*RIM;put(.9-rimN(x+a*.9,y,z+c*.9),j?y:-.6);}put(-.6,RIM);put(-3.4,RIM);put(-3.4,-1);});
+ for(let i=0;i<n;i++)for(let j=0;j<m-1;j++){const a=i*m+j,b=((i+1)%n)*m+j;I.push(a,b,a+1,b,b+1,a+1);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+ const M=caveMat;k.deep.add(new THREE.Mesh(k.bake(g,'deep',(c,x,y,z,nx,ny_)=>{const w=y*1.1+fbm(x*.12,2,z*.12)*3,l=w-Math.floor(w);c.copy(noise(Math.floor(w)*7.3,1,2)>.5?C1:C2).multiplyScalar(.6+noise(x*.5,y*1.6,z*.5)*.55);if(ny_>.5||l>.9)c.lerp(C3,.6);},(x,y,z)=>Math.max(1,.5)),M));}
+export function solidAir(L,x,y,z,MY,d){d=Math.min(d,1.2);for(const s of nearS(L,x,z)){const dx=x-s[0],dz=z-s[1];const h=y-MY-s[4],o=s[5]?Math.hypot(dx,dz)-s[2]:Math.max(Math.abs(dx)-s[2],Math.abs(dz)-s[3]);d=Math.min(d,Math.max(o,h));}return d;}
 
 /* props get a little light of their own, so they match the baked walls */
 export const selfLit=(g,v)=>{const a=g.attributes.aGlow;for(let i=0;i<a.count;i++)if(a.getX(i)<v)a.setX(i,v);return g;};
@@ -86,8 +106,8 @@ export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,
    paintAll();}}
  else{const can=TH.st==='canyon',jun=TH.id==='jun',grv=TH.id==='grv',wood=!can&&!jun&&!grv,houses=[],x0=cellX(0)-CS/2-1.4,x1=cellX(MC-1)+CS/2+1.4,z0=cellZ(0)-CS/2-1.4,z1=cellZ(MR-1)+CS/2+1.4;
   if(jun){/* pairs of treehouses with a bridge between them */const used=new Set();for(const o of cells){const q=open[o.r][o.c],key=o.r*99+o.c;if(o.st||used.has(key)||!q.e||(o.r===ST.r&&o.c+1===ST.c)||used.has(key+1)||R()>(houses.length<2?.7:.4))continue;used.add(key).add(key+1);const n={...o,c:o.c+1,x:o.x+CS};rad[o.r][o.c]=rad[o.r][o.c+1]=3.95;houses.push([o,n]);}}
-  const top=can?(x,z)=>9.4+noise(x*.09,4,z*.09)*3.4-2.2:(x,z)=>.75+noise(x*.5,7,z*.5)*.9;
-  const raw=(x,y,z)=>Math.min(Math.max(placeAir(k,x,y,z),(y-MY-top(x,z))*.9),can?y-MY-(noise(x*.9,1,z*.9)-.5)*.12:y-MY+.02);
+  const top=mesa;k.bd={x0,x1,z0,z1};if(!can){const H=k.hf={x:x0-4,z:z0-4,w:Math.ceil((x1-x0+8)/.5)+2,d:Math.ceil((z1-z0+8)/.5)+2};H.v=new Float32Array(H.w*H.d);for(let j=0;j<H.d;j++)for(let i=0;i<H.w;i++)H.v[j*H.w+i]=bank(k,H.x+i*.5,H.z+j*.5);}
+  const raw=can?(x,y,z)=>Math.min(Math.max(placeAir(k,x,y,z),(y-MY-top(x,z))*.9),y-MY-(noise(x*.9,1,z*.9)-.5)*.12):(x,y,z)=>y-MY+.02-land(k,x,0,z);
   for(const o of cells)light(V3(o.x,MY+(can?5:3.4),o.z),can?0xffd6a8:jun?0xf4ffc0:grv?0x9ab8c8:0x9ac4ff,can?.95:jun?1:grv?.6:.75,can?12:9,'deep');
   if(can)for(const o of cells)if(R()<.5)light(V3(o.x+(R()-.5)*8,MY+10.5,o.z+(R()-.5)*8),0xffa868,.8,11,'deep');
   if(wood)for(const o of cells){/* camp fires, lanterns and glowing mushrooms */if(o.st)continue;const t=R();if(t<.16){const[x,z]=corner(o,1.7);for(let i=0;i<9;i++)b.add(G.ico,0x55555c,{p:[x+Math.cos(i*.7)*.42,MY+.06,z+Math.sin(i*.7)*.42],s:.11});for(let i=0;i<4;i++)b.add(G.cyl6,0x4a2c18,{p:[x,MY+.14,z],r:[1.25,i*.8,0],s:[.05,.6,.05]});for(let i=0;i<5;i++)e.add(G.cone5,i%2?0xffb020:0xff5a10,{p:[x+(R()-.5)*.2,MY+.3+R()*.12,z+(R()-.5)*.2],s:[.09,.5,.09],glow:3});light(V3(x,MY+.9,z),0xff8a30,1.5,9,'deep');}
@@ -96,6 +116,7 @@ export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,
   const geo=surfaceNets([x0,MY-.55,z0],[x1,MY+(can?12.4:2.6),z1],can?(isQuest?.74:.6):(isQuest?.6:.46),raw),C1=new THREE.Color(can?0xb8764c:jun?0x4a9a2e:grv?0x4a5040:0x4a6a2c),C2=new THREE.Color(can?0x8c5238:jun?0x2a6a22:grv?0x2c3230:0x31461e),C3=new THREE.Color(can?0xdcb488:0x5e4630),SA=new THREE.Color(can?0xc89a68:jun?0x7a5a34:grv?0x4a4238:0x54402a);
   const paint=(c,x,y,z,nx,ny)=>{if(can){const q=y*1.15+fbm(x*.12,2,z*.12)*3,l=q-Math.floor(q);c.copy(noise(Math.floor(q)*7.3,1,2)>.5?C1:C2).lerp(C3,smooth(.72,.9,l)*.6).multiplyScalar(.75+noise(x*.5,y*2,z*.5)*.5);if(ny>.7&&y<MY+.6)c.copy(SA).multiplyScalar(.75+noise(x*.8,1,z*.8)*.45);else if(ny>.75)c.lerp(C3,.6);}else{const p=placeAir(k,x,MY+.2,z);c.copy(C2).lerp(C1,noise(x*.7,1,z*.7));if(y<MY+.35)c.lerp(SA,smooth(.6,1.7,p+(noise(x*.9,3,z*.9)-.5)*1.4)*.9);c.multiplyScalar(.7+noise(x*1.6,y,z*1.6)*.55);}};
   deep.add(new THREE.Mesh(bake(geo,'deep',paint,k.lightAir),caveMat));
+  if(can)rim(k,C1,C2,C3);else rim(k,new THREE.Color(grv?0x565c62:0x6a6a62),new THREE.Color(grv?0x3e444a:0x4e5048),new THREE.Color(jun?0x4a8a30:grv?0x4a5644:0x3e5c2c));
   /* the sky */
   const sky=new THREE.Mesh(new THREE.SphereGeometry(95,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new THREE.Color(can?0x2a2858:jun?0x2a7a9a:grv?0x05080c:0x03060f)},b:{value:new THREE.Color(can?0xff8a3c:jun?0xd8e8a8:grv?0x2c3c40:0x16283c)},s:{value:V3(can?-.75:jun?.5:grv?.7:.45,can?.13:jun?.6:grv?.3:.62,can?.3:-.5).normalize()},m:{value:can||jun?0:1},sz:{value:grv?.014:0}},vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform vec3 a,b,s;uniform float m,sz;varying vec3 v;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}void main(){vec3 d=normalize(v);vec3 c=mix(b,a,smoothstep(-.05,.6,d.y));float q=dot(d,s);c+=mix(vec3(1.,.55,.25)*pow(max(q,0.),9.)*.55,vec3(.25,.35,.5)*pow(max(q,0.),40.)*.6,m);float r=mix(.9965,.9955,m)-sz;c=mix(c,mix(vec3(1.6,1.1,.6),vec3(.85,.92,1.)*(.8+.2*h(floor(d*22.))),m),smoothstep(r,r+.0006,q));vec3 g=floor(d*170.);float st=step(.9975,h(g))*smoothstep(.1,.5,d.y);c+=st*mix(.25,.8,m);gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
@@ -120,8 +141,8 @@ export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,
     banana=()=>{const p=new Batch().add(new THREE.CylinderGeometry(.09,.15,1.3,6),0x6a8a3a,{p:[0,.65,0]});leaf(p,0x2f8a2a,0x8ad04a,7,1.9,.42,1.4,.05);leaf(p,0x3a9a30,0x9ae05a,4,1.4,.36,1.6,-.55);return p.geo();},
     bamboo=()=>{const p=new Batch();for(let i=0;i<7;i++){const x=Math.cos(i*2.4)*.13*i**.6,z=Math.sin(i*2.4)*.13*i**.6,h=4+(i%3)*.9;p.add(new THREE.CylinderGeometry(.045,.055,h,6),i%2?0x8aa83a:0x6a9030,{p:[x,h/2,z],r:[(i%3-1)*.04,0,(i%2-.5)*.06]});for(let k=1;k<4;k++)p.add(new THREE.ConeGeometry(.09,.7,3),0x5aa030,{p:[x+.22,h*(.5+k*.13),z],r:[0,k*2,-1.2],s:[1,1,.2]});}return p.geo();},
     cypress=()=>{const p=new Batch().add(new THREE.CylinderGeometry(.08,.14,1,6),0x2a2018,{p:[0,.5,0]});for(let i=0;i<4;i++)p.add(new THREE.ConeGeometry(.62-i*.1,2.2,7),0x14241c,{p:[0,1.5+i*.95,0],r:[0,i,0],c2:0x2c4434});return p.geo();};
-   const pg=jun?palm():null,kinds=jun?[kapok(),banana(),bamboo(),pg[0]]:grv?[dead(),cypress(),dead(),dead()]:[pine(6,1.25),pine(7,.95),oak(),dead()],L=[[],[],[],[]],bush=[],grass=[],fern=[],stp=isQuest?2.05:1.6,cut=jun?[.3,.62,.84]:grv?[.34,.72,.8]:[.4,.74,.93],fence=[];
-   for(let x=x0-7;x<x1+7;x+=stp)for(let z=z0-7;z<z1+7;z+=stp){const X=x+(Q()-.5)*stp*.8,Z=z+(Q()-.5)*stp*.8,d=placeAir(k,X,MY+.5,Z),keep=!grv||Q()<.42;if(keep&&d<-.55&&(d>-3||Q()<.4)){const t=Q(),q=t<cut[0]?0:t<cut[1]?1:t<cut[2]?2:3,s_=.8+Q()*.65;L[q].push([X,MY+(jun?.1:.3),Z,s_,Q()*7,(Q()-.5)*.09,(Q()-.5)*.09,.9+Q()*.45,.65+Q()*.5]);if(d>-1.1)solids.push([X,Z,.24*s_,0,9,1]);}if((!grv||Q()<.3)&&d<.35&&d>-1.6)bush.push([X,MY+clamp(-d,0,.8)*.9+.1,Z,.35+Q()*.45,Q()*7,0,0,.75,.6+Q()*.6]);}
+   const pg=jun?palm():null,kinds=jun?[kapok(),banana(),bamboo(),pg[0]]:grv?[dead(),cypress(),dead(),dead()]:[pine(6,1.25),pine(7,.95),oak(),dead()],L=[[],[],[],[]],bush=[],grass=[],fern=[],stp=2,cut=jun?[.3,.62,.84]:grv?[.34,.72,.8]:[.4,.74,.93],fence=[];/* the trees are solid, so they must stand in the same place on every screen */const q0=Q,TQ=rng32(k.R2sd*7919+k.seed);
+   for(let x=x0;x<x1;x+=stp)for(let z=z0;z<z1;z+=stp){const Q=TQ,X=x+(Q()-.5)*stp*.8,Z=z+(Q()-.5)*stp*.8,d=placeAir(k,X,MY+.5,Z),keep=!grv||Q()<.42;if(keep&&d<-.55&&(d>-3||Q()<.4)){const t=Q(),q=t<cut[0]?0:t<cut[1]?1:t<cut[2]?2:3,s_=.8+Q()*.65;L[q].push([X,MY+land(k,X,0,Z)-.12,Z,s_,Q()*7,(Q()-.5)*.09,(Q()-.5)*.09,.9+Q()*.45,.65+Q()*.5]);solids.push([X,Z,(jun?[.42,.14,.3,.17]:grv?[.17,.13,.17,.17]:[.19,.19,.26,.17])[q]*s_,0,grv?5:jun&&q===1?1.4:8,1]);}if((!grv||Q()<.3)&&d<.35&&d>-1.6)bush.push([X,MY+land(k,X,0,Z)+.12,Z,.35+Q()*.45,Q()*7,0,0,.75,.6+Q()*.6]);}
    if(grv)for(let x=x0;x<x1;x+=.42)for(let z=z0;z<z1;z+=.42){const d=placeAir(k,x,MY+.4,z);if(d<-.02&&d>-.3)fence.push([x,MY+.35,z,1,Q()*.3,(Q()-.5)*.1,(Q()-.5)*.1,.9+Q()*.25,.8]);}
    if(wood)for(const o of cells)if(!o.st&&rad[o.r][o.c]>2.9&&R()<.6){const[x,z]=corner(o,1.75);if(!solids.some(s=>Math.hypot(s[0]-x,s[1]-z)<.7)){L[R()<.6?1:2].push([x,MY-.1,z,.9+R()*.3,R()*7,0,0,1.15,.9]);solids.push([x,z,.26,0,9,1]);}}
    for(let i=0;i<(isQuest?900:2200);i++){const x=x0+Q()*(x1-x0),z=z0+Q()*(z1-z0),d=placeAir(k,x,MY+.1,z);if(d<0||d>1.5+Q()*1.4)continue;(Q()<.16?fern:grass).push([x,MY-.03,z,.6+Q()*.8,Q()*7,0,0,1,.6+Q()*.6]);}

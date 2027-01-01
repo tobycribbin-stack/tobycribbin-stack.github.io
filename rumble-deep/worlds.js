@@ -120,10 +120,11 @@ function mines(k,T,cells,b,m,e,K){const{R,deep,MY,solids,hit,CS,open}=k,{B,C,S,P
 /* ================= BLOCK WORLD: everything is a one metre block, and you can climb on them ================= */
 let VX=null;const VH=15;
 function voxAir(k,x,up,z){const V=VX;if(!V)return 1;const ix=Math.round(x),iz=Math.round(z),iy=Math.floor(up);let d=1;
- for(let a=ix-1;a<=ix+1;a++)for(let c=iz-1;c<=iz+1;c++){const X=a-V.x0,Z=c-V.z0;if(X<0||Z<0||X>=V.nx||Z>=V.nz)return-1;const q=X+Z*V.nx,ex=Math.abs(x-a)-.5,ez=Math.abs(z-c)-.5;
-  if(V.inf[q]){/* hills go up for ever, so nobody leaves the map */d=Math.min(d,ex>0&&ez>0?Math.hypot(ex,ez):Math.max(ex,ez));continue;}
+ for(let a=ix-1;a<=ix+1;a++)for(let c=iz-1;c<=iz+1;c++){const X=a-V.x0,Z=c-V.z0;if(X<0||Z<0||X>=V.nx||Z>=V.nz)continue;const q=X+Z*V.nx,ex=Math.abs(x-a)-.5,ez=Math.abs(z-c)-.5;
   for(let j=Math.max(0,iy-1);j<=iy+1&&j<VH;j++)if(V.v[q*VH+j]){const ey=Math.abs(up-j-.5)-.5,p=Math.hypot(Math.max(ex,0),Math.max(ey,0),Math.max(ez,0));d=Math.min(d,p>0?p:Math.max(ex,ey,ez));}}
  return d;}
+export function blockTop(x,up,z){const V=VX;if(!V)return 0;const X=Math.round(x)-V.x0,Z=Math.round(z)-V.z0;if(X<0||Z<0||X>=V.nx||Z>=V.nz)return 0;const q=(X+Z*V.nx)*VH;for(let j=Math.min(VH-1,Math.floor(up+.34+1e-6)-1);j>=0;j--)if(V.v[q+j])return j+1;return 0;}
+export const blockOut=(x,z)=>{const V=VX;return!!V&&(x<V.x0-.8||z<V.z0-.8||x>V.x0+V.nx-.2||z>V.z0+V.nz-.2);};
 function blocks(k,T,cells,b,m,e,K){const{R,deep,MY,MC,MR,CS,MX0,MZ0,open,rad,solids}=k,{L}=K,{tex,litMat}=T,pad=6;
  /* 16 by 16 pixel paint, all made here */
  const px=(id,f)=>{const t=tex('px_'+id,16,16,(g,w,h)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const c=f(x,y,Math.random());if(c){g.fillStyle=c;g.fillRect(x,y,1,1);}}});t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.anisotropy=1;return t;},pick=(r,...c)=>c[r*c.length|0];
@@ -136,7 +137,7 @@ function blocks(k,T,cells,b,m,e,K){const{R,deep,MY,MC,MR,CS,MX0,MZ0,open,rad,sol
   melon:px('melon',(x,y,r)=>x%5===0?'#a8581c':pick(r,'#e0862a','#d87a20','#e89234')),gold:px('gold',ore('#ffd84a','#ffec9a')),coal:px('coal',ore('#1c1c22','#2e2e36')),gem:px('gem',ore('#5ae0e8','#b0fbff')),ruby:px('ruby',ore('#f0304a','#ff8a90')),pond:px('pond',(x,y,r)=>pick(r,'#1c5a8a','#22669a','#184e7a'))};
  /* block number -> [sides, top, underside] */
  const DEF=[null,['turfS','turf','dirt'],['dirt','dirt','dirt'],['stone','stone','stone'],['snowS','snow','dirt'],['sandS','sand','sand'],['log','logT','logT'],['leaf','leaf','leaf'],['pine','snow','pine'],['plank','plank','plank'],['cob','cob','cob'],['brick','brick','brick'],['roof','roof','plank'],['cact','cact','cact'],['lamp','lamp','lamp'],['book','plank','plank'],['melon','melon','melon'],['gold','gold','gold'],['coal','coal','coal'],['gem','gem','gem'],['ruby','ruby','ruby']];
- const x0=MX0+.5-pad,z0=MZ0+.5-pad,nx=MC*CS+pad*2,nz=MR*CS+pad*2,v=new Uint8Array(nx*nz*VH),inf=new Uint8Array(nx*nz),fl=new Array(nx*nz).fill('turf'),lev=new Uint8Array(nx*nz),V=VX={x0,z0,nx,nz,v,inf};
+ const x0=MX0+.5-pad,z0=MZ0+.5-pad,nx=MC*CS+pad*2,nz=MR*CS+pad*2,v=new Uint8Array(nx*nz*VH),fl=new Array(nx*nz).fill('turf'),lev=new Uint8Array(nx*nz),V=VX={x0,z0,nx,nz,v};
  const Q=(x,z)=>(x-x0)+(z-z0)*nx,inb=(x,z)=>x>=x0&&z>=z0&&x<x0+nx&&z<z0+nz,set=(x,y,z,t,over=1)=>{if(!inb(x,z)||y<0||y>=VH)return;const i=Q(x,z)*VH+y;if(over||!v[i])v[i]=t;},get=(x,y,z)=>y<0?1:y>=VH||!inb(x,z)?0:v[Q(x,z)*VH+y];
  const sd=k.R2()*50,bio=(x,z)=>{const n=noise(x*.045+sd,1,z*.045);return n<.36?1:n>.63?2:0;},ground=[[1,2,'turf','path'],[5,5,'sand','sand'],[4,2,'snow','path']];
  /* what each square of the maze is: 0 meadow, 1 tunnel through a hill, 2 a house that you run through */
@@ -144,10 +145,10 @@ function blocks(k,T,cells,b,m,e,K){const{R,deep,MY,MC,MR,CS,MX0,MZ0,open,rad,sol
  for(let gz=0;gz<nz;gz++)for(let gx=0;gx<nx;gx++){const x=x0+gx,z=z0+gz,q=gx+gz*nx,c=Math.floor((x-MX0)/CS),r=Math.floor((z-MZ0)/CS),B_=ground[bio(x,z)];
   let op=false,t=-1,lx=9,lz=9,tube=false;if(c>=0&&r>=0&&c<MC&&r<MR){const o=open[r][c];t=KD(r,c);lx=x-k.cellX(c);lz=z-k.cellZ(r);const ax=Math.abs(lx),az=Math.abs(lz);tube=(az<2&&(lx>=-1&&lx<=1||(lx>0?o.e:o.w)))||(ax<2&&(lz>0?o.s:o.n));const rr=t===2?2:t===1?2:rad[r][c]>3?3:2;op=tube||(ax<=rr&&az<=rr&&!(rr===3&&ax===3&&az===3));
    fl[q]=t===1?'stone':t===2?'plank':tube&&(ax<1||az<1||R()<.55)?B_[3]:B_[2];
-   if(t===2&&(ax===3||az===3)){/* house walls */const dr=tube;for(let y=0;y<4;y++)if(!(dr&&y<3))set(x,y,z,ax===3&&az===3?6:y===0?10:[9,11][(r+c)%2]);if(!dr)inf[q]=1;}
+   if(t===2&&(ax===3||az===3)){/* house walls */const dr=tube;for(let y=0;y<4;y++)if(!(dr&&y<3))set(x,y,z,ax===3&&az===3?6:y===0?10:[9,11][(r+c)%2]);}
    if(t===2){set(x,4,z,12);if(ax<3&&az<3)set(x,5,z,12);if(ax<2&&az<2)set(x,6,z,12);continue;}
    if(t===1&&op){for(let y=4;y<6+noise(x*.3,2,z*.3)*3;y++)set(x,y,z,3);continue;}}
-  if(op)continue;inf[q]=1;const dd=Math.max(0,x0+pad-x,x-(x0+nx-pad-1),z0+pad-z,z-(z0+nz-pad-1)),h=clamp(Math.round(t===1?6+noise(x*.3,2,z*.3)*3:2.6+noise(x*.16,5+sd,z*.16)*4.2+dd*.7),3,10),rk=t===1||noise(x*.1,9+sd,z*.1)>.66;
+  if(op)continue;if(gx<2||gz<2||gx>=nx-2||gz>=nz-2){/* the edge of the world: a tall stone wall */const H=12-((gx*7+gz*3)%5===0?1:0);for(let y=0;y<H;y++)set(x,y,z,y===H-1?10:R()<.3?10:3);continue;}const dd=Math.max(0,x0+pad-x,x-(x0+nx-pad-1),z0+pad-z,z-(z0+nz-pad-1)),h=clamp(Math.round(t===1?6+noise(x*.3,2,z*.3)*3:2.6+noise(x*.16,5+sd,z*.16)*4.2+dd*.7),3,10),rk=t===1||noise(x*.1,9+sd,z*.1)>.66;
   for(let y=0;y<h;y++){const s=R();set(x,y,z,y===h-1&&!(rk&&t===1)?B_[0]:rk||y<h-3?(s<.05?18:s<.072?17:s<.086?19:s<.095?20:3):B_[1]);}lev[q]=h;}
  /* trees on the hills and in the clearings */
  const tree=(x,y,z,t)=>{const H=(y?3:5)+(R()*2|0);if(t===1){const n=2+(R()*2|0);for(let i=0;i<n;i++)set(x,y+i,z,13);return n;}for(let i=0;i<H+1;i++)set(x,y+i,z,6);const lf=t===2?8:7;if(t===2){for(let i=0;i<4;i++){const w=i===3?0:i===1||!y?1:2-(i>1?1:0);for(let a=-w;a<=w;a++)for(let c=-w;c<=w;c++)if(Math.abs(a)+Math.abs(c)<w*2||!w)set(x+a,y+H-1+i+(i>1?0:0),z+c,lf,0);}set(x,y+H+3,z,8);}else for(let i=0;i<4;i++){const w=i<2?2:1;for(let a=-w;a<=w;a++)for(let c=-w;c<=w;c++)if(!(Math.abs(a)===w&&Math.abs(c)===w&&(i===3||R()<.5)))set(x+a,y+H-1+i,z+c,lf,0);}return H;};
