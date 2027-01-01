@@ -38,6 +38,9 @@ Walking into Be the Monster takes you to a lobby. Either a game is already on (w
 Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. Patches walks with the left joystick, like Old Sledge. A crouches (apes only notice him when he is right next to them), and the trigger pushes spikes out of that hand. On a computer: right click for spikes, X to crouch.
 - Old Sledge walks with the left joystick too (A crouches). Swing his hammers and whoever they hit is smashed to pieces, or slam the ground to smash everyone close by. On a computer, click to slam.
 
+## Wardrobe
+`wardrobe.js`: a screen in the lobby and in the Be the Monster lobby with buttons down the side (monsters, hats, face, hands, back, fur, trails). Press one you own to put it on, press it again to take it off. Press one you do not own to see it on the stand, then BUY. In VR you press it with a finger, or point and pull the trigger.
+
 ## Maps and monsters
 Fourteen voting maps: Factory, Backrooms (15 x 11 rooms in four zones), Canyon, Forest, Facility, School, Jungle (treehouses, bridges, bouncy leaves) and the scary ones: Asylum, Haunted Mansion, Graveyard, Endless Halls (a hotel). Also Crystal Caves, Old Mines and Block World (one metre blocks you can climb). `rooms.js` furnishes the indoor ones, `worlds.js` builds the last four, `places.js` the rest. Pictures for the vote are `art/map1..14.webp`.
 Coins only come from playing. Monsters that follow you do not earn anything.
