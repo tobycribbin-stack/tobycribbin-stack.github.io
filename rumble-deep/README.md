@@ -14,7 +14,7 @@ As the monster: grip a body to pick it up. Grip an arm or head and pull (or sque
 
 ## Moving in VR
 No crouching: your height is measured when you start. Stand up and the ape stands up too, or click the left stick to stand tall while sitting. Press your hands down at about belly height and pull back.
-It works like Gorilla Tag (`vrHands` in game.js). A hand on the floor is planted: pull and you move as fast as it pulls, push down and your arm lifts your body, and if you push fast you fly off when your arm runs out. One hand or two. While running, strokes carry you over the ground and only a push that goes mostly down is a jump. Hands that cannot reach the floor (sitting, short arms) get longer until they can (`RC`). B jumps too.
+It works like Gorilla Tag (`vrHands` in game.js). A hand on the floor is planted: pull and you move as fast as it pulls, push down and your arm lifts your body, and if you push fast you fly off when your arm runs out. One hand or two. While running, every stroke throws you forward and a little up, so you bound along off the ground (`RUN.up0`, `up`, `up1`: how high), and a push that goes mostly down is a proper jump. Hands that cannot reach the floor (sitting, short arms) get longer until they can (`RC`). B jumps too.
 
 ## Lobby
 Computer (left of spawn): join or host rooms, skin colour, name, voice test. Mirror (right of spawn). Portals to the Monster Shop and Cosmetic Shop. Green EXIT portals leave any mode.
