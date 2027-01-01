@@ -135,15 +135,23 @@ const eyeT=()=>isMon()?1.6-crDrop():EY.h;
 /* The height you start at becomes the ape's height. Stand up for real and the ape stands up too, and stays up.
    Sitting down for good (4 seconds) makes that the new low height. Clicking the left stick stands you up without leaving your chair */
 const EY={h:.95,tall:0,top:1.65};
-function calib(dt){const y=camera.position.y;if(!(y>.25&&y<2.6))return;if(!cal.h){if((cal.t+=dt)>.35){cal.h=cal.to=y;cal.t=0;cal.n=0;}}
+function calib(dt){reach(dt);const y=camera.position.y;if(!(y>.25&&y<2.6))return;if(!cal.h){if((cal.t+=dt)>.35){cal.h=cal.to=y;cal.t=0;cal.n=0;}}
  else{cal.n+=dt;/* putting the headset on: the first seconds may still go up */if(y<cal.h-.2||cal.n<2.5&&y>cal.h+.08){if((cal.off+=dt)>(cal.n<4?.5:4)){cal.to=y;cal.off=0;}}else cal.off=0;cal.h+=(cal.to-cal.h)*Math.min(1,dt*(cal.n<4?6:2));}
  if(isMon()){EY.h=.95;return;}const up=cal.h?y-cal.h:0,w=Math.min(EY.top,.95+up+(EY.tall?.5:0));let c=w;/* duck under low ceilings */if(w>1.05)while(c>1&&inside(vC.set(P.pos.x,P.pos.y+c+.12,P.pos.z),.06))c-=.1;
  EY.s=lerp(EY.s||0,c-.95-Math.min(up,EY.top-.95),1-Math.exp(-dt*9));/* your own head moves are never delayed, only the rest is eased */EY.h=.95+Math.min(up,EY.top-.95)+EY.s;}
 /* the view follows the body through a light filter: small jolts are ironed out, steady running has no lag */
 const vs={p:V3(),v:V3(),l:V3(),t:V3()};
 function smoothView(dt){const D=Math.max(dt,.004);vs.t.subVectors(P.pos,vs.l).divideScalar(D);vs.l.copy(P.pos);if(vs.p.distanceTo(P.pos)>.7||vs.t.length()>25){vs.p.copy(P.pos);vs.v.set(0,0,0);return;}{const soft=P.ground||P.touch,e=1-Math.exp(-dt*(soft?14:24)),ey=1-Math.exp(-dt*(soft?9:26));vs.v.x+=(vs.t.x-vs.v.x)*e;vs.v.z+=(vs.t.z-vs.v.z)*e;vs.v.y+=(vs.t.y-vs.v.y)*ey;vs.p.addScaledVector(vs.v,dt);const k=1-Math.exp(-dt*7),ky=1-Math.exp(-dt*(soft?7:10));vs.p.x+=(P.pos.x-vs.p.x)*k;vs.p.z+=(P.pos.z-vs.p.z)*k;vs.p.y+=(P.pos.y-vs.p.y)*ky;}rig.position.add(vs.t.subVectors(vs.p,P.pos));}
-function placeRig(){_o.set(camera.position.x,0,camera.position.z).applyQuaternion(rig.quaternion);rig.position.set(P.pos.x-_o.x,P.pos.y+eyeT()-(isMon()?cal.h||camera.position.y||1.5:camera.position.y||1.5),P.pos.z-_o.z);}
-function armP(h){const i=hd[h];if(i===null)return null;const m=isMon();_s.copy(camera.position);_s.y-=.2;const v=gp[i].position.clone().sub(_s),dn=smooth(0,.35,-v.y),A=m?1:MD.arm(),g=m?2:1.55*A;v.x*=g;v.z*=g;/* the taller you stand, the further down your arms reach */v.y=v.y*(m?2:1.75*(v.y>0?A:1+(A-1)*.35))-dn*(m?.62:.14+Math.max(0,EY.h-.95));return v.add(_s);}
+function placeRig(){_o.set(camera.position.x,0,camera.position.z).applyQuaternion(rig.quaternion);rig.position.set(P.pos.x-_o.x,P.pos.y+eyeT()-(isMon()?Math.max(cal.h,camera.position.y)||1.5:camera.position.y||1.5),P.pos.z-_o.z);}
+/* WHERE THE FLOOR IS FOR YOUR ARMS
+   Everybody holds their arms at a different height. The game learns how low yours swing and puts the floor just above that (RC.d metres below your eyes),
+   so your hands really leave the ground between strokes, and hanging arms do not count as pushing.
+   Arms hang from a calmed copy of your head, so nodding and leaning does not move your hands */
+const RC={d:.56,min:.56,max:.86,lo:0},AN=V3();
+function reach(dt){const c=camera.position;if(AN.distanceToSquared(c)>.3)AN.copy(c);const k=1-Math.exp(-dt*3),ky=1-Math.exp(-dt*7);AN.x+=(c.x-AN.x)*k;AN.z+=(c.z-AN.z)*k;AN.y+=(c.y-AN.y)*ky;
+ let lo=0;for(const h of['L','R']){const i=hd[h];if(i!==null&&!busy(h))lo=Math.max(lo,AN.y-gp[i].position.y);}if(!lo||lo>1.15)return;/* follow a new low over a few strokes: one hard push must not move the floor */
+ RC.lo=lo>RC.lo?Math.min(lo,RC.lo+dt*.3):Math.max(lo,RC.lo-dt*.07);const to=clamp(RC.lo-.055,RC.min,RC.max);RC.d+=clamp(to-RC.d,-dt*.25,dt*.4);}
+function armP(h){const i=hd[h];if(i===null)return null;const m=isMon();_s.copy(AN);_s.y-=.2;const v=gp[i].position.clone().sub(_s),dn=smooth(0,.35,-v.y),A=m?1:MD.arm(),g=m?2:1.8*A,gy=m?2:1.75*(v.y>0?A:1+(A-1)*.35);v.x*=g;v.z*=g;/* the taller you stand, the further down your arms reach */v.y=v.y*gy-dn*(m?.62:.14+Math.max(0,EY.h-.95))+(RC.d-(m?.57:.549))*gy*dn;return v.add(_s);}
 const armW=h=>armP(h)?.applyQuaternion(rig.quaternion).add(rig.position)||null;
 const busy=h=>pull[h]||carry[h]||held[h]||rh[h];
 function sweep(a,b,o){const l=a.distanceTo(b),n=Math.min(60,Math.ceil(l/.05));o.copy(a);if(!n)return inside(b,.035);const q=_o;for(let i=1;i<=n;i++){q.lerpVectors(a,b,i/n);if(inside(q,.035)){let lo=(i-1)/n,hi=i/n;for(let k=0;k<5;k++){const m=(lo+hi)/2;q.lerpVectors(a,b,m);if(inside(q,.035))hi=m;else lo=m;}o.lerpVectors(a,b,lo);return true;}}o.copy(b);return false;}
@@ -156,11 +164,12 @@ const vA=V3(),vB=V3(),vC=V3();
    - stop swinging, or hold your hands still, and you stop
    - slap the floor to jump. Walls and boxes are climbed by holding on and pulling
    - your head only looks: turning your body (or the right stick) is what turns your run */
-const hv={L:V3(),R:V3()},hl={L:V3(),R:V3()},co={L:V3(),R:V3()},RUN={boost:1.6,max:7.6,mon:8.6,hold:.35,stop:17},vP=V3();
+const hv={L:V3(),R:V3()},hl={L:V3(),R:V3()},co={L:V3(),R:V3()},RUN={boost:1.35,max:7.4,mon:8.6,hold:.5,stop:20},vP=V3();
 let yawP=0;function vrHands(dt,stick,was){placeRig();const D=Math.max(dt,.004),sp=Math.hypot(P.vel.x,P.vel.z),fl=floorAt(P.pos.x,P.pos.y+.3,P.pos.z),fw=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),yw=Math.atan2(-fw.x,-fw.z)-rig.rotation.y,om=Math.atan2(Math.sin(yw-yawP),Math.cos(yw-yawP))/D;yawP=yw;
  const hh=h=>Math.hypot(hv[h].x,hv[h].z);let touch=false,wall=false,press=0;const on=[],grab=[];
  for(const h of['L','R']){const H_=hs[h],c=armW(h);H_.con=H_.floor=false;if(!c){H_.t=false;H_.n=0;hv[h].set(0,0,0);continue;}
-  /* how fast the hand moves next to your body, without the part that comes from turning your head */const lp=armP(h);if(H_.n)hv[h].lerp((vB.subVectors(lp,hl[h]).divideScalar(D),vB.x-=om*(lp.z-camera.position.z),vB.z+=om*(lp.x-camera.position.x),vB).applyQuaternion(rig.quaternion),1-Math.exp(-dt*50));else hv[h].set(0,0,0);hl[h].copy(lp);
+  /* how fast the hand moves next to your body, without the part that comes from turning your head */const lp=armP(h);if(H_.n)hv[h].lerp((vB.subVectors(lp,hl[h]).divideScalar(D),vB.x-=om*(lp.z-AN.z),vB.z+=om*(lp.x-AN.x),vB).applyQuaternion(rig.quaternion),1-Math.exp(-dt*50));else hv[h].set(0,0,0);hl[h].copy(lp);
+  {const dn_=-hv[h].y,sl=isMon()?1.4:1+Math.max(0,EY.h-.95)*1.8;/* this swing down: total, in the floor, sideways, fastest */if(dn_>.35){H_.dy=(H_.dy||0)+dn_*D/sl;H_.dx=(H_.dx||0)+Math.hypot(hv[h].x,hv[h].z)*D;H_.dv=Math.max(H_.dv||0,dn_/sl);if(H_.t)H_.df=(H_.df||0)+dn_*D/sl;}else{const e=Math.exp(-dt*25);H_.dy=(H_.dy||0)*e;H_.dx=(H_.dx||0)*e;H_.df=(H_.df||0)*e;H_.dv=(H_.dv||0)*e;}}
   if(stick||busy(h)){H_.p.copy(c);H_.t=false;H_.n=0;continue;}
   if(!H_.n||H_.p.distanceTo(c)>(H_.t?1.5:2.5)||inside(H_.p,.005)){/* start from the head, so a hand can never begin inside the floor or a wall */vB.copy(camera.position).applyQuaternion(rig.quaternion).add(rig.position);sweep(vB,c,vA);H_.p.copy(vA);H_.t=false;H_.n=1;}
   /* a hand that holds a wall keeps hold until you really take it away */const hold=H_.t&&H_.grab;if(hold)vP.set(c.x-P.pos.x,0,c.z-P.pos.z).normalize().multiplyScalar(.08).add(c);H_.grab=false;
@@ -172,24 +181,27 @@ let yawP=0;function vrHands(dt,stick,was){placeRig();const D=Math.max(dt,.004),s
  vA.subVectors(P.pos,was).divideScalar(D);if(vA.length()>16)vA.setLength(16);hist.push({v:vA.clone(),d:D});let T=0;for(let i=hist.length;i--;){T+=hist[i].d;if(T>.075){hist.splice(0,i);break;}}
  if(wall){vB.set(0,0,0);let w=0;for(const q of hist){vB.addScaledVector(q.v,q.d);w+=q.d;}vB.divideScalar(w||1);if(vB.length()>.4){const J_=MD.has('jump')?1.6:1;vB.x*=1.35;vB.z*=1.35;vB.y*=vB.y>0?1.4*J_:1;const f=Math.hypot(vB.x,vB.z),mx=RUN.max;if(f>mx){vB.x*=mx/f;vB.z*=mx/f;}vB.y=Math.min(vB.y,7.8*J_);P.vel.copy(vB);P.ground=false;}else P.vel.set(0,0,0);P.pk=P.sw=0;P.glide=.2;P.touch=true;return;}
  /* ---- on the floor ---- */
- press/=1+(isMon()?0:Math.max(0,EY.h-.95)*1.8);/* standing tall makes your arms longer, not your slaps harder */
  const top=(isMon()?RUN.mon:RUN.max);let pw=null;
  if(on.length){/* which hands are pushing? one that swings forward again for the next stroke just brushes the floor */
   const go=sp>.6?vP.set(P.vel.x/sp,0,P.vel.z/sp):vP.copy(fw),back=h=>-(hv[h].x*go.x+hv[h].z*go.z);
-  /* hands that only rest or tremble on the floor count together, so you never creep */const calm=hh('L')<.3&&hh('R')<.3;if(on.length===2&&!calm&&hv.L.x*hv.R.x+hv.L.z*hv.R.z<0){const d=hs.L.deep-hs.R.deep;/* arms swinging opposite ways: the one pressed down harder, or else the one pushing you on */pw=[Math.abs(d)>.05&&sp<.6?(d>0?'L':'R'):back('L')>back('R')?'L':'R'];}else pw=[...on];
+  /* hands that only rest or tremble on the floor count together, so you never creep */const calm=sp<.6&&Math.max(hh('L'),hh('R'))<1.25||hh('L')<.3&&hh('R')<.3;if(on.length===2&&!calm&&hv.L.x*hv.R.x+hv.L.z*hv.R.z<0){const d=hs.L.deep-hs.R.deep;/* arms swinging opposite ways: the one pressed down harder, or else the one pushing you on */pw=[Math.abs(d)>.05&&sp<.6?(d>0?'L':'R'):back('L')>back('R')?'L':'R'];}else pw=[...on];
   /* both hands reaching forward together is the next stroke too, unless you really lean on them */const rev=sp>.6&&pw.some(h=>back(h)<-.5*hh(h)&&hh(h)>.3);P.rev=rev?(P.rev||0)+dt:0;if(rev&&!(pw.length===2&&P.rev>.2))pw=pw.filter(h=>hh(h)<.3||back(h)>-.5*hh(h));}else P.rev=0;
  let u=0;vC.set(0,0,0);if(pw?.length){for(const h of pw){vC.x-=hv[h].x;vC.z-=hv[h].z;}vC.divideScalar(pw.length);u=vC.length();}
- const swing=Math.max(hh('L'),hh('R'));P.sw=Math.max(swing,(P.sw||0)*Math.exp(-dt*(!touch&&hv.L.y>.4&&hv.R.y>.4&&swing<1?26:9))/* both hands lifted off: you want to stop */);P.pk=Math.max(u,(P.pk||0)*Math.exp(-dt*1.1));P.since=u>.5?0:(P.since||0)+dt;
- if((u>.9||u>.3&&sp>.9)&&u>.35*press){/* a stroke */vC.divideScalar(u);const al=sp>.3?(vC.x*P.vel.x+vC.z*P.vel.z)/sp:1,want=Math.min(top,u*RUN.boost);
+ const swing=Math.max(hh('L'),hh('R'));P.sw=Math.max(swing,(P.sw||0)*Math.exp(-dt*(!touch&&hv.L.y>.4&&hv.R.y>.4&&swing<1?30:10))/* both hands lifted off: you want to stop */);P.pk=Math.max(u,(P.pk||0)*Math.exp(-dt*1.1));P.since=u>.5?0:(P.since||0)+dt;
+ if((u>1.25||u>.3&&sp>.9)&&u>.35*press){/* a stroke */vC.divideScalar(u);const al=sp>.3?(vC.x*P.vel.x+vC.z*P.vel.z)/sp:1,want=Math.min(top,u*RUN.boost);
   if(al>.35){let s=Math.max(sp*al>0?sp:0,Math.min(u,top));if(want>s)s+=(want-s)*(1-Math.exp(-dt*26));const a=Math.atan2(-vC.x,-vC.z),b=sp>.3?Math.atan2(-P.vel.x,-P.vel.z):a,d=Math.atan2(Math.sin(a-b),Math.cos(a-b)),n=b+d*(1-Math.exp(-dt*clamp(u*4,4,14)));P.vel.x=-Math.sin(n)*s;P.vel.z=-Math.cos(n)*s;}
   else{/* pushing against the way you go: brake, then go the other way */const e=1-Math.exp(-dt*16);P.vel.x+=(vC.x*want-P.vel.x)*e;P.vel.z+=(vC.z*want-P.vel.z)*e;}}
- else if(pw?.length&&sp<.9&&P.ground){/* slow and careful: you move exactly with your hands */let n=0;vC.set(0,0,0);for(const h of pw){vC.x+=co[h].x;vC.z+=co[h].z;n++;}vC.divideScalar(n);if(vC.length()>.3)vC.setLength(.3);if(vC.lengthSq()>1e-9){shove(vC);placeRig();}P.vel.x=P.vel.z=0;}
+ else if(pw?.length&&sp<.9&&P.ground&&pw.every(h=>hs[h].deep>.045)){/* slow and careful: you move exactly with your hands */let n=0;vC.set(0,0,0);for(const h of pw){vC.x+=co[h].x;vC.z+=co[h].z;n++;}vC.divideScalar(n);if(vC.length()>.3)vC.setLength(.3);if(vC.lengthSq()>1e-9){shove(vC);placeRig();}P.vel.x=P.vel.z=0;}
  /* straighten up towards where you look, but only when that is nearly where you already go */
  if(sp>.8&&P.sw>.5){const d0=Math.atan2(-fw.x,-fw.z)-Math.atan2(-P.vel.x,-P.vel.z),d=Math.atan2(Math.sin(d0),Math.cos(d0));if(Math.abs(d)<.45)P.vel.applyAxisAngle(UP,d*(1-Math.exp(-dt*5)));}
  /* keep rolling, or stop */
- const live=P.sw>Math.max(.3,P.pk*.22)&&P.since<.8;P.glide=live?RUN.hold:RUN.stop;P.pushT=live?.1:0;
- /* a slap on the floor is a jump */
- const J_=MD.has('jump')?1.6:1,need=on.length<2?4.6:sp>1.5?3.7:2.3;/* one hand on its own has to slap hard, so starting to run never makes you hop */if(on.length&&press>need&&P.vel.y<.8*press){const v=Math.min((isMon()?8.6:7.8)*J_,(press-.9)*1.9*J_);if(v>P.vel.y){P.vel.y=v;P.ground=false;P.pos.y+=.01;}}
+ const live=P.sw>Math.max(.3,P.pk*.22)&&P.since<.5;P.glide=live?RUN.hold:RUN.stop;P.pushT=live?.1:0;
+ /* ---- jumping ---- both hands push down together and the ape goes up, the quicker the higher. An easy push is enough.
+    Running never jumps: one hand at a time does not count, and neither do two hands that go down and back */
+ const J_=MD.has('jump')?1.6:1,jl=hs.L,jr=hs.R;let jv=0;P.jc=(P.jc||0)-dt;
+ if(P.jc<=0&&on.length===2&&P.vel.y<2){const v=Math.min(jl.dv,jr.dv),run=sp>1.1,df=Math.min(jl.df||0,jr.df||0),dy=Math.min(jl.dy,jr.dy),dx=Math.max(jl.dx,jr.dx);/* a real push goes on for a moment after the hands land. Just putting your hands down does not */if(v>(run?1.6:.95)&&v>.55*Math.max(jl.dv,jr.dv)&&df>=Math.max(run?.15:.05,v*.045)&&dy>.1&&(run?df>1.2*dx||dy>1.6*dx:dy>.7*dx))jv=1.3+v*1.6;}
+ else if(P.jc<=0&&on.length===1&&sp<1&&P.vel.y<2){const q=hs[on[0]];if(q.dv>4.2&&q.df>.2&&q.dy>.35&&q.dy>1.5*q.dx)jv=q.dv*1.1;}
+ if(jv){P.vel.y=Math.min((isMon()?8.6:7.8)*J_,jv*J_);P.ground=false;P.pos.y+=.01;P.jc=.22;jl.dy=jr.dy=jl.df=jr.df=jl.dv=jr.dv=0;}
  /* hands stay on top of the floor, right under your real ones */
  placeRig();for(const h of on){const H_=hs[h],c=armW(h);vB.set(c.x,Math.max(H_.p.y,c.y,fl+.036),c.z);if(!inside(vB,.03))H_.p.copy(vB);else if(sweep(H_.p,vB,vA))H_.p.copy(vA);}
  P.touch=touch;}
@@ -810,4 +822,4 @@ for(const m of MONS){$('loadT').textContent='Waking '+m.name;await new Promise(r
 {$('loadT').textContent='Lighting the torches';await new Promise(r=>setTimeout(r,0));const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true;}});W.deep.visible=W.hub.visible=true;const fc=[];for(const k in scares)scares[k].g.traverse(o=>{if(o.isMesh){fc.push(o);o.frustumCulled=false;}});for(const k in visP)visP[k].g.traverse(o=>{if(o.isMesh){fc.push(o);o.frustumCulled=false;}});for(const m of mirrors)m.visible=false;camera.layers.enableAll();if(!q_.has('nodraw'))renderer.render(scene,camera);for(const o of hid)o.visible=false;for(const k in visP){visP[k].g.traverse(o=>{if(o.isMesh)o.frustumCulled=true;});scene.remove(visP[k].g);visP[k].g.visible=true;}camera.layers.set(0);getScare('gnash');}
 globalThis.drawTagsReady=1;U.t.value=1;hud();$('load').classList.add('hide');$('menu').classList.remove('hide');if(!xr)state='menu';
 renderer.setAnimationLoop(frame);
-if(noAuto)window.G_={MD,EY,DT,dart,WD,hv,HK,LSR,SPR,BM,MODES,infect,setForm,shift,isMon:isMon,curB,myVis,U_:U,SK,isMon,frame,tick:sim,L,SP,lobIn,lobLeave,lobVote,spNext,spLeave,setMap,LOBF,shotLights(){const A=W.TH.amb;U.bake.value=A.b*1.3;U.tint.value.set(1,1,1);hemi.intensity=A.h*1.6;key.intensity=A.k;lamp.intensity=0;spot.intensity=0;for(const l of pool)l.intensity=0;scene.fog.density=A.f*.7;scene.fog.color.set(A.c);scene.background.copy(scene.fog.color);},PC,pcAct,pcDraw,mirrors,quitRound,T_,go_,setSkin,SB,rags,sbEnter,sbLeave,sbHit,sbSmack,sbBlast,sbMon,sbBe,sbSpawn,sbKill,rayGrab,step(sec){for(let i=0;i<sec*30;i++)sim(1/30);},cam:()=>camera.getWorldPosition(V3()).toArray(),hd,gp,hs,cal,carry,pull,armW,placeRig,vh:()=>vh,gibs,ropes,pull,rip,strike,getScare,S,P,H,Net,Voice,W,PN,me,K,openP,closeP,act,askRound,startRound,finish,scare,throwTNT,refreshPets,refreshPick,use,flyTo,get near(){return near},set third(v){third=v},set state(v){state=v},get state(){return state},set md(v){md=v},scene,camera,renderer,THREE,get AC(){return AC}};
+if(noAuto)window.G_={MD,EY,RC,DT,dart,WD,hv,HK,LSR,SPR,BM,MODES,infect,setForm,shift,isMon:isMon,curB,myVis,U_:U,SK,isMon,frame,tick:sim,L,SP,lobIn,lobLeave,lobVote,spNext,spLeave,setMap,LOBF,shotLights(){const A=W.TH.amb;U.bake.value=A.b*1.3;U.tint.value.set(1,1,1);hemi.intensity=A.h*1.6;key.intensity=A.k;lamp.intensity=0;spot.intensity=0;for(const l of pool)l.intensity=0;scene.fog.density=A.f*.7;scene.fog.color.set(A.c);scene.background.copy(scene.fog.color);},PC,pcAct,pcDraw,mirrors,quitRound,T_,go_,setSkin,SB,rags,sbEnter,sbLeave,sbHit,sbSmack,sbBlast,sbMon,sbBe,sbSpawn,sbKill,rayGrab,step(sec){for(let i=0;i<sec*30;i++)sim(1/30);},cam:()=>camera.getWorldPosition(V3()).toArray(),hd,gp,hs,cal,carry,pull,armW,placeRig,vh:()=>vh,gibs,ropes,pull,rip,strike,getScare,S,P,H,Net,Voice,W,PN,me,K,openP,closeP,act,askRound,startRound,finish,scare,throwTNT,refreshPets,refreshPick,use,flyTo,get near(){return near},set third(v){third=v},set state(v){state=v},get state(){return state},set md(v){md=v},scene,camera,renderer,THREE,get AC(){return AC}};
