@@ -2,32 +2,31 @@
 import {GHOULS,GORE,goreMat,beastArm as picArm} from './ghouls.js';
 import {BEASTS,sculptArm} from './beasts.js';
 export const beastArm=(id,s)=>BEASTS[id]?sculptArm(id,s):picArm(id,s);
-import {THREE,V3,G,Batch,sculpt,smin,ell,caps,furMat,STYLE,U,propMat,metalMat,gemMat,softMat,glow,clamp,lerp,noise,fbm,puff,rnd,isQuest,rng32} from './core.js';
+import {THREE,V3,G,Batch,sculpt,smin,ell,caps,furMat,skinMat,STYLE,U,propMat,metalMat,gemMat,softMat,glow,clamp,lerp,noise,fbm,puff,rnd,isQuest,rng32} from './core.js';
 const PI=Math.PI,UP=V3(0,1,0),SKIN=0x3b3444,SKIN2=0x6d6076;
 
 /* ================= APE SCULPT (built once, shared) ================= */
 const wr=(x)=>Math.abs(x);
-const headSdf=(x,y,z)=>{const X=wr(x);let d=ell(X,y,z,0,.02,.015,.185,.2,.195);d=smin(d,caps(X,y,z,[0,.075,-.17],[.1,.06,-.135],.05,.036),.05);
- d=smin(d,ell(X,y,z,0,-.075,-.175,.125,.085,.09),.06);d=smin(d,ell(X,y,z,.13,-.09,-.03,.08,.1,.1),.07);d=smin(d,ell(X,y,z,0,-.15,-.13,.1,.05,.09),.04);d=smin(d,ell(X,y,z,0,.19,.05,.06,.07,.13),.08);
- d=smin(d,ell(X,y,z,.215,.03,.02,.055,.075,.022),.025);d=Math.max(d,-ell(X,y,z,.072,.028,-.195,.045,.034,.04));
- d=Math.max(d,-ell(X,y,z,.028,-.035,-.272,.014,.011,.02));d=Math.max(d,-(caps(X,y,z,[0,-.108,-.28],[.095,-.092,-.2],.009)));return d;};
-const inFace=(x,y,z)=>(z<-.06)&&((x/.145)**2+((y+.02)/.17)**2<1);
-const headGeo=sculpt([-.33,-.27,-.33],[.33,.33,.26],.0165,headSdf,(x,y,z)=>{const ear=wr(x)>.2&&z<.03;const f=inFace(x,y,z)||ear;const m=y<-.03&&z<-.16;return[m?SKIN2:ear?0x584a60:SKIN,f?0:1,0,m?1:1];});
-const torsoSdf=(x,y,z)=>{const X=wr(x);let d=ell(X,y,z,0,0,0,.235,.21,.17);d=smin(d,ell(X,y,z,0,-.26,-.01,.2,.2,.17),.12);d=smin(d,ell(X,y,z,.21,.1,0,.115,.11,.115),.1);d=smin(d,ell(X,y,z,.09,.03,-.12,.1,.08,.07),.05);d=smin(d,caps(X,y,z,[0,.1,0],[0,.26,-.03],.11,.09),.08);return d;};
-const plate=(x,y,z)=>z<-.07&&(x/.15)**2+((y+.14)/.25)**2<1;
-const torsoGeo=sculpt([-.4,-.56,-.28],[.4,.38,.26],.023,torsoSdf,(x,y,z)=>[y>-.08?SKIN2:0x57506a,plate(x,y,z)?0:1]);
-const upGeo=sculpt([-.14,-.08,-.14],[.14,.5,.14],.022,(x,y,z)=>smin(caps(x,y,z,[0,0,0],[0,.38,0],.085,.068),ell(x,y,z,0,.13,-.02,.09,.13,.09),.05),()=>[SKIN,1]);
-const foreGeo=sculpt([-.16,-.1,-.16],[.16,.48,.16],.022,(x,y,z)=>smin(caps(x,y,z,[0,0,0],[0,.36,0],.07,.062),ell(x,y,z,0,.2,0,.102,.15,.1),.05),()=>[SKIN,1]);
+const headSdf=(x,y,z)=>{const X=wr(x);let d=ell(X,y,z,0,.035,.02,.19,.185,.19);d=smin(d,ell(X,y,z,0,-.085,-.06,.145,.12,.15),.09);d=smin(d,ell(X,y,z,0,-.085,-.155,.115,.075,.075),.06);d=smin(d,ell(X,y,z,.06,.07,-.12,.075,.05,.06),.05);
+ d=smin(d,ell(X,y,z,.2,0,.035,.035,.06,.045),.02);d=Math.max(d,-ell(X,y,z,.232,0,.02,.016,.036,.03));d=Math.max(d,-ell(X,y,z,.073,.036,-.198,.036,.026,.03));return d;};
+/* where the pale face is: two rounded eye patches and the muzzle */
+const faceMask=(x,y,z)=>{const X=wr(x);if(z>.0)return-1;return-smin(ell(X,y,0,.066,.035,0,.088,.07,9),ell(X,y,0,0,-.09,0,.128,.105,9),.05)*9;};
+const PALE=0xc4c8ce,PALE2=0xaeb3ba,fm=v=>clamp(.5-v,0,1);
+const headGeo=sculpt([-.28,-.27,-.28],[.28,.27,.26],.0125,headSdf,(x,y,z)=>{const ear=wr(x)>.195&&z<.045&&wr(y)<.05;return[ear?PALE2:PALE,ear?0:fm(faceMask(x,y,z)),0,1];});
+const torsoSdf=(x,y,z)=>{const X=wr(x);let d=ell(X,y,z,0,-.03,0,.195,.25,.155);d=smin(d,ell(X,y,z,0,-.28,0,.178,.21,.15),.12);d=smin(d,ell(X,y,z,.2,.095,0,.105,.09,.095),.1);d=smin(d,caps(X,y,z,[0,.1,0],[0,.27,.0],.125,.105),.1);/* a soft flat bottom */return-smin(-d,y+.455,.09);};
+const torsoGeo=sculpt([-.38,-.52,-.24],[.38,.38,.24],.017,torsoSdf,(x,y,z)=>[PALE,z>-.04?1:fm((1-Math.hypot(x/.108,(y+.13)/.185))*5)]);
+const upGeo=sculpt([-.13,-.1,-.13],[.13,.5,.13],.0165,(x,y,z)=>smin(caps(x,y,z,[0,0,0],[0,.38,0],.086,.066),ell(x,y,z,0,.1,0,.088,.12,.088),.05),()=>[PALE,1]);
+const foreGeo=sculpt([-.13,-.1,-.13],[.13,.48,.13],.0155,(x,y,z)=>smin(caps(x,y,z,[0,0,0],[0,.33,0],.066,.05),caps(x,y,z,[0,.3,0],[0,.38,0],.05,.044),.03),()=>[PALE,1]);
 const legGeo=0&&sculpt([-.14,-.56,-.26],[.14,.12,.14],.022,(x,y,z)=>{let d=caps(x,y,z,[0,0,0],[0,-.4,0],.1,.07);d=smin(d,ell(x,y,z,0,-.47,-.06,.075,.05,.13),.05);for(const k of[-.045,0,.045])d=smin(d,ell(x,y,z,k,-.485,-.185,.026,.028,.035),.012);return Math.max(d,-.52-y);},(x,y,z)=>[SKIN2,y<-.4?0:1]);
 const handSdf=s=>(x,y,z)=>{x*=s;let d=ell(x,y,z,0,0,-.01,.066,.036,.07);for(const [k,l] of[[-.045,.1],[0,.12],[.045,.105]]){d=smin(d,caps(x,y,z,[k,0,-.06],[k*1.15,-.008,-.06-l*.55],.021,.019),.014);d=smin(d,caps(x,y,z,[k*1.15,-.008,-.06-l*.55],[k*1.15,-.04,-.06-l],.019,.016),.01);}
- d=smin(d,caps(x,y,z,[-.055,0,.01],[-.1,-.015,-.05],.022,.018),.018);return smin(d,caps(x,y,z,[0,0,.03],[0,.004,.09],.045,.052),.03);},handGeo=s=>sculpt([-.13,-.1,-.24],[.13,.08,.1],.0115,handSdf(s),(x,y,z)=>[SKIN2,z>.06?.0:0]);
+ d=smin(d,caps(x,y,z,[-.055,0,.01],[-.1,-.015,-.05],.022,.018),.018);return smin(d,caps(x,y,z,[0,0,.03],[0,.004,.09],.045,.052),.03);},handGeo=s=>sculpt([-.13,-.1,-.24],[.13,.08,.1],.0115,handSdf(s),(x,y,z)=>[PALE2,z>.05?1:fm((-.006-y)*70)]);
 /* a glove: the same hand, a little fatter */const gloveC={},gloveGeo=(id,s,fat,col)=>gloveC[id+s]||(gloveC[id+s]=sculpt([-.16,-.13,-.27],[.16,.11,.13],.0125,(x,y,z)=>handSdf(s)(x,y,z)-fat,col));
 const HAND=[handGeo(-1),handGeo(1)];
-const coreGeo=new Batch().add(G.gem,0xffffff,{p:[0,-.03,-.185],r:[-.25,0,0],s:[.05,.075,.05],glow:2.2}).add(G.gem,0xffffff,{p:[0,-.02,-.185],r:[2.9,0,0],s:[.05,.05,.05],glow:2.2}).geo();
-const crestGeo=(()=>{const b=new Batch();[[.24,-.1,.055,.11],[.255,-.02,.07,.17],[.25,.07,.065,.15],[.215,.15,.05,.11]].forEach(([y,z,w,h],i)=>b.add(G.gem,0xffffff,{p:[0,y-.05,z],r:[(z+.02)*4,i,0],s:[w,h,w],glow:1.1}));for(const s of[-1,1])b.add(G.gem,0xffffff,{p:[s*.07,.19,.03],r:[.15,0,-s*.5],s:[.035,.09,.035],glow:1.1});return b.geo();})();
-const faceGeo=(()=>{const b=new Batch();for(const s of[-1,1]){b.add(G.ball,0xf6f2ff,{p:[s*.072,.027,-.166],s:.036});b.add(G.cone5,0xf4e8c8,{p:[s*.062,-.082,-.258],r:[.25,0,-s*.15],s:[.013,.05,.013]});}return b.geo();})();
-const irisGeo=(()=>{const b=new Batch();for(const s of[-1,1])b.add(G.ball,0xffffff,{p:[s*.07,.027,-.187],s:[.021,.021,.018],glow:1.3});return b.geo();})();
-const pupGeo=(()=>{const b=new Batch();for(const s of[-1,1]){b.add(G.ball,0x050308,{p:[s*.069,.027,-.2],s:[.0105,.0125,.008]});b.add(G.ball,0xffffff,{p:[s*.069+.007,.036,-.206],s:.0038,glow:3});}return b.geo();})();
+const coreGeo=new THREE.BufferGeometry(),crestGeo=coreGeo,irisGeo=coreGeo;/* no crystals on the new ape */
+const faceGeo=(()=>{const b=new Batch();for(const s of[-1,1])b.add(G.ball,0xf4f5f7,{p:[s*.073,.034,-.158],s:[.034,.025,.025]});return b.geo();})();
+/* dark eyes, tired lids, nostrils and a flat mouth */
+const pupGeo=(()=>{const b=new Batch();for(const s of[-1,1]){b.add(G.ball,0x0c0b0e,{p:[s*.071,.033,-.171],s:[.021,.018,.016]}).add(G.ball,0xffffff,{p:[s*.071+.008,.041,-.1865],s:.0042,glow:1.5}).add(G.tube([[s*.108,.032,-.168],[s*.09,.056,-.184],[s*.062,.06,-.19],[s*.038,.046,-.19]],.0065,10),0x1a181d).add(G.ball,0x26242a,{p:[s*.021,-.036,-.209],s:[.0075,.006,.008]});}
+ const P=[];for(let i=-6;i<=6;i++){const x=i/6*.082;let z=-.3;while(z<0&&headSdf(x,-.093,z)>.0005)z+=.001;P.push([x,-.093-Math.abs(i)*.0003,z]);}b.add(G.tube(P,.0058,24),0x17151a);return b.geo();})();
 const MAXS=16;
 function furPart(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,MAXS);m.count=n;return m;}
 const shade=new THREE.Mesh(new THREE.CircleGeometry(.42,20).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.42,depthWrite:false}));
@@ -41,9 +40,9 @@ export const SHOP={
  face:[I('none','Nothing',0,0),I('shades','Dark Shades',150,0),I('goggles','Miner Goggles',300,0),I('monocle','Monocle',450,1),I('mask','Bone Mask',1100,1),I('gas','Gas Mask',1800,2),I('grill','Diamond Tusks',3500,3),I('laser','Laser Eyes',12000,4)],
  hand:[I('none','Nothing',0,0),I('work','Work Gloves',120,0),I('boxing','Boxing Gloves',300,0),I('rings','Gold Rings',600,1),I('spike','Spiked Cuffs',900,1),I('bones','Bone Hands',1500,2),I('robot','Robot Hands',2500,2),I('claws','Crystal Claws',5000,3),I('fire','Fire Fists',11000,3),I('storm','Storm Hands',20000,4)],
  back:[I('none','Nothing',0,0),I('pack','Crystal Backpack',300,0),I('swords','Twin Blades',800,1),I('cape','Royal Cape',1000,1),I('bat','Bat Wings',2200,2),I('jet','Jetpack (hold jump to fly)',5000,3),I('shards','Crystal Wings',9500,3),I('dragon','Magma Dragon Wings',18000,4)],
- fur:[I('custom','Your own colour',0,0,{c:[0x12c4d6,0x0b6f9c]}),I('cyan','Cyan',0,0,{c:[0x12c4d6,0x0b6f9c]}),I('lime','Lime',150,0,{c:[0x74d82a,0x2f8f1c]}),I('magenta','Magenta',150,0,{c:[0xe03ac8,0x7d1a9a]}),I('orange','Orange',150,0,{c:[0xf0801c,0xa83c0c]}),I('ghost','Ghost',500,1,{c:[0xe6e6f4,0x9a9ac0]}),I('shadow','Shadow',700,1,{c:[0x1d1a26,0x08070c]}),I('tiger','Tiger',1200,1,{c:[0xff8a1a,0x140a06],st:STYLE.stripes}),I('ice','Frostbite',2500,2,{c:[0x9fe6ff,0xffffff],st:STYLE.ice}),I('gold','Solid Gold',4000,2,{c:[0xffc928,0xb8790c],st:STYLE.gold}),I('toxic','Toxic Ooze',6000,3,{c:[0x2f7a10,0x0c1c08],st:STYLE.toxic}),I('lava','Living Lava',11000,3,{c:[0x1a0b08,0x000000],st:STYLE.lava}),I('rainbow','Hyper Rainbow',16000,4,{c:[0xffffff,0xffffff],st:STYLE.rainbow}),I('galaxy','Galaxy',30000,4,{c:[0x1a0b40,0x050210],st:STYLE.galaxy})],
+ fur:[I('custom','Your own colour',0,0,{c:[0x12c4d6,0x0b6f9c]}),I('green','Green',0,0,{c:[0x3fae1e,0x2a7a14]}),I('cyan','Cyan',0,0,{c:[0x12c4d6,0x0b6f9c]}),I('lime','Lime',150,0,{c:[0x74d82a,0x2f8f1c]}),I('magenta','Magenta',150,0,{c:[0xe03ac8,0x7d1a9a]}),I('orange','Orange',150,0,{c:[0xf0801c,0xa83c0c]}),I('ghost','Ghost',500,1,{c:[0xe6e6f4,0x9a9ac0]}),I('shadow','Shadow',700,1,{c:[0x1d1a26,0x08070c]}),I('tiger','Tiger',1200,1,{c:[0xff8a1a,0x140a06],st:STYLE.stripes}),I('ice','Frostbite',2500,2,{c:[0x9fe6ff,0xffffff],st:STYLE.ice}),I('gold','Solid Gold',4000,2,{c:[0xffc928,0xb8790c],st:STYLE.gold}),I('toxic','Toxic Ooze',6000,3,{c:[0x2f7a10,0x0c1c08],st:STYLE.toxic}),I('lava','Living Lava',11000,3,{c:[0x1a0b08,0x000000],st:STYLE.lava}),I('rainbow','Hyper Rainbow',16000,4,{c:[0xffffff,0xffffff],st:STYLE.rainbow}),I('galaxy','Galaxy',30000,4,{c:[0x1a0b40,0x050210],st:STYLE.galaxy})],
  trail:[I('none','Nothing',0,0),I('spark','Sparks',250,0,{tc:[0xffd23a,0xff8a1a]}),I('bubble','Bubbles',500,1,{tc:[0x7fe0ff,0xffffff],up:1}),I('fire','Fire Steps',2000,2,{tc:[0xff3a08,0xff9a1a,0xffd23a],up:1}),I('star','Stardust',5000,3,{tc:[0xc05bff,0x5bd0ff,0xffffff]}),I('prism','Prism Storm',12000,4,{tc:[0xff2d55,0xffd23a,0x3dff7a,0x2dc5ff,0xb04bff],n:3})]};
-export const SLOTS=[['head','Hats'],['face','Face'],['hand','Hands'],['back','Back'],['fur','Fur'],['trail','Trails']];
+export const SLOTS=[['head','Hats'],['face','Face'],['hand','Hands'],['back','Back'],['fur','Colour'],['trail','Trails']];
 export const item=(slot,id)=>SHOP[slot].find(i=>i.id===id)||SHOP[slot][0];
 const wingGeo=(pts,color,glowv,mat=softMat)=>{// membrane wing: fan between finger tips. pts = tips
  const b=new Batch(),r=[0,0,0];const pos=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],c=pts[i+1],mid=[(a[0]+c[0])*.44,(a[1]+c[1])*.44,(a[2]+c[2])*.5+.03];for(const t of[[r,a,mid],[r,mid,c]])for(const p of t)pos.push(...p);}
@@ -127,11 +126,11 @@ const RM=new THREE.Matrix4(),PV=V3();
 export class Ape{
  constructor(look={},shells=isQuest?6:13){
   this.g=new THREE.Group();this.u={uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uStyle:{value:0},uLen:{value:.05},uShells:{value:shells-1},uDen:{value:115}};
-  const mat=this.mat=furMat(this.u),F=geo=>{const m=furPart(geo,mat,shells);this.g.add(m);return m;};this.parts=[];
+  shells=1;const mat=this.mat=skinMat(this.u),F=geo=>{const m=furPart(geo,mat,shells);this.g.add(m);return m;};this.parts=[];
   this.head=new THREE.Group();this.g.add(this.head);const hm=furPart(headGeo,mat,shells);this.head.add(hm,new THREE.Mesh(faceGeo,softMat),new THREE.Mesh(pupGeo,softMat));
-  this.iris=new THREE.Mesh(irisGeo,gemMats.x);this.crest=new THREE.Mesh(crestGeo);this.head.add(this.iris,this.crest);
+  this.iris=new THREE.Mesh(irisGeo,gemMats.x);this.crest=new THREE.Mesh(crestGeo);
   this.hat=new THREE.Group();this.hat.position.set(0,.215,.01);this.head.add(this.hat);this.face=new THREE.Group();this.head.add(this.face);
-  this.torso=new THREE.Group();this.torso.add(furPart(torsoGeo,mat,shells));this.core=new THREE.Mesh(coreGeo);this.torso.add(this.core);this.back=new THREE.Group();this.torso.add(this.back);this.g.add(this.torso);
+  this.torso=new THREE.Group();this.torso.add(furPart(torsoGeo,mat,shells));this.core=new THREE.Mesh(coreGeo);this.back=new THREE.Group();this.torso.add(this.back);this.g.add(this.torso);
   this.up=[F(upGeo),F(upGeo)];this.fo=[F(foreGeo),F(foreGeo)];this.hand=[F(HAND[0]),F(HAND[1])];
   this.sh=shade.clone();this.sh.position.y=.02;this.g.add(this.sh);
   this.lost=new Set();this.wear={};this.items={};this.ph=0;this.air=false;this.setLook(look);
@@ -159,7 +158,7 @@ export class Ape{
    const E=_d.copy(S).addScaledVector(D,L/2).addScaledVector(pole,h);
    const u=this.up[i],f=this.fo[i];u.position.copy(S);u.quaternion.setFromUnitVectors(UP,pole.subVectors(E,S).normalize());u.scale.set(1,st,1);
    f.position.copy(E);f.quaternion.setFromUnitVectors(UP,pole.subVectors(H,E).normalize());f.scale.set(1,st,1);
-   const hm=this.hand[i];hm.position.copy(H);if(i?rq:lq)hm.quaternion.copy(i?rq:lq);else hm.quaternion.copy(f.quaternion).multiply(_q.setFromEuler(_eu.set(-PI/2,0,0)));
+   const hm=this.hand[i];hm.position.copy(H);if(i?rq:lq)hm.quaternion.copy(i?rq:lq);else{/* fingers carry on from the arm, and lie flat when the hand is on the floor */hm.quaternion.copy(f.quaternion).multiply(_q.setFromEuler(_eu.set(PI/2,0,0)));const fl=1-clamp((H.y-gy-.08)/.22,0,1);if(fl>0)hm.quaternion.slerp(_q.setFromEuler(_eu.set(0,Y-s*.25,0)),fl);}
 }
  }
  /* part: 0 left arm, 1 right arm, 2 head, 3 body. Returns a loose copy in world space */
@@ -168,7 +167,7 @@ export class Ape{
  /* place every limb straight from ragdoll points (world space, this.g at the origin) */
  rag(q){const{hd,nk,pv,sl,sr}=q;const up=_a.subVectors(nk,pv).normalize(),r=_b.subVectors(sr,sl),z=_c.crossVectors(r,up).normalize();r.crossVectors(up,z);RM.makeBasis(r,up,z);this.torso.quaternion.setFromRotationMatrix(RM);this.torso.position.copy(nk).addScaledVector(up,-.2);
   const hu=_a.subVectors(hd,nk).normalize(),hr=_b.subVectors(sr,sl),hz=_c.crossVectors(hr,hu).normalize();hr.crossVectors(hu,hz);RM.makeBasis(hr,hu,hz);this.head.quaternion.setFromRotationMatrix(RM);this.head.position.copy(hd);
-  for(let i=0;i<2;i++){const S=i?sr:sl,E=i?q.er:q.el,H=i?q.hr:q.hl,u=this.up[i],f=this.fo[i];let L=_a.subVectors(E,S).length();u.position.copy(S);u.quaternion.setFromUnitVectors(UP,_a.normalize());u.scale.set(1,Math.max(1,L/.38),1);L=_a.subVectors(H,E).length();f.position.copy(E);f.quaternion.setFromUnitVectors(UP,_a.normalize());f.scale.set(1,Math.max(1,L/.37),1);this.hand[i].position.copy(H);this.hand[i].quaternion.copy(f.quaternion).multiply(_q.setFromEuler(_eu.set(-PI/2,0,0)));}
+  for(let i=0;i<2;i++){const S=i?sr:sl,E=i?q.er:q.el,H=i?q.hr:q.hl,u=this.up[i],f=this.fo[i];let L=_a.subVectors(E,S).length();u.position.copy(S);u.quaternion.setFromUnitVectors(UP,_a.normalize());u.scale.set(1,Math.max(1,L/.38),1);L=_a.subVectors(H,E).length();f.position.copy(E);f.quaternion.setFromUnitVectors(UP,_a.normalize());f.scale.set(1,Math.max(1,L/.37),1);this.hand[i].position.copy(H);this.hand[i].quaternion.copy(f.quaternion).multiply(_q.setFromEuler(_eu.set(PI/2,0,0)));}
   this.sh.visible=false;}
  heal(){this.lost.clear();for(const m of[...this.up,...this.fo,...this.hand,this.head,this.torso])m.visible=true;for(const s of this.stumps||[])this.torso.remove(s);this.stumps=[];}
  stump(part,v){return part<2?v.set(part?.27:-.27,.1,0).applyMatrix4(this.torso.matrixWorld):v.set(0,.22,-.02).applyMatrix4(this.torso.matrixWorld);}
@@ -223,7 +222,7 @@ export const MONS=[
  {id:'glare',name:'Glare',price:3500000,r:4,d:'Its giant eye shoots a laser',sp:6.9,ai:1,reach:1.8,walk:1,beam:1,how:'When the eye lights up, get out of its sight. The laser cuts you apart.'},
  {id:'skewer',name:'Skewer',price:4000000,r:4,d:'Hands are bone spears that go right through you',sp:7.1,ai:1.03,reach:2.6,walk:1,spear:1,how:'Those spears go straight through you, and they are long. Stay far away.'}];
 export function makeMon(id){return BEASTS[id]?BEASTS[id]():GHOULS[id]?GHOULS[id]():gnash();}
-let ballG;export function furBall(id){const f=item('fur',id),n=isQuest?4:8,u={uC1:{value:new THREE.Color(f.c[0])},uC2:{value:new THREE.Color(f.c[1])},uStyle:{value:f.st||0},uLen:{value:.05},uShells:{value:n-1},uDen:{value:90}};ballG||=sculpt([-.25,-.25,-.25],[.25,.25,.25],.03,(x,y,z)=>Math.hypot(x,y,z)-.17,()=>[0x333333,1]);return furPart(ballG,furMat(u),n);}
+let ballG;export function furBall(id){const f=item('fur',id),n=1,u={uC1:{value:new THREE.Color(f.c[0])},uC2:{value:new THREE.Color(f.c[1])},uStyle:{value:f.st||0},uLen:{value:.05},uShells:{value:n-1},uDen:{value:90}};ballG||=sculpt([-.25,-.25,-.25],[.25,.25,.25],.03,(x,y,z)=>Math.hypot(x,y,z)-.17,()=>[0x333333,1]);return furPart(ballG,skinMat(u),n);}
 /* pickaxes: shaft along +y from the hand, head at top */
 export const PICKS=[{name:'Wooden Pick',dmg:1,price:0,r:0},{name:'Iron Pick',dmg:2,price:300,r:0},{name:'Gold Pick',dmg:4,price:1500,r:1},{name:'Diamond Pick',dmg:8,price:6000,r:2},{name:'Magma Pick',dmg:16,price:18000,r:3},{name:'Void Pick',dmg:35,price:50000,r:4}];
 export function makePick(l){const g=new THREE.Group(),b=new Batch(),e=new Batch();const c=[0x9a6a36,0xb8c0cc,0xffc02a,0x5ff0ff,0x2a1510,0x1c0f34][l],e2=[0,0,.12,.55,.0,.1][l];

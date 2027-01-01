@@ -114,6 +114,22 @@ export function furMat(u){const m=new THREE.MeshLambertMaterial({vertexColors:tr
    }else{if(vSh>0.)discard;diffuseColor.rgb*=vColor;}`)
   .replace('#include <emissivemap_fragment>','float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=em*.6+rm*(diffuseColor.rgb*.55+.03);');};return m;}
 
+/* smooth painted skin for the apes: no strands. aFur says where the colour goes; the rest keeps its own pale paint */
+export function skinMat(u){const m=new THREE.MeshLambertMaterial({vertexColors:true});m.customProgramCacheKey=()=>'apeskin';
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uTime:U.t});
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aFur;varying float vF;varying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vF=aFur;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uC1,uC2;uniform float uTime;uniform int uStyle;varying float vF;varying vec3 vP;'+GLSL+'vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}')
+  .replace('#include <color_fragment>',`vec3 em=vec3(0.);float h=h31(floor(vP*115.)),big=vn(vP*9.),pa=vn(vP*26.)*.6+vn(vP*60.)*.4;vec3 c=uC1*(.86+.24*pa);
+    if(uStyle==1)c=mix(uC1,uC2,smoothstep(.45,.55,sin(vP.y*42.+vn(vP*11.)*5.)*.5+.5));
+    else if(uStyle==2){float f=vn(vP*8.+vec3(0,-uTime*.5,0)),k=smoothstep(.13,.0,abs(f-.5));c=vec3(.035,.02,.02);em=mix(vec3(1.6,.22,.02),vec3(2.4,1.1,.15),k)*k*1.3;}
+    else if(uStyle==3){float n1=vn(vP*5.+uTime*.12),n2=vn(vP*9.-uTime*.1);c=mix(vec3(.02,.01,.07),vec3(.22,.03,.36),n1);em=mix(vec3(.02,.05,.3),vec3(.5,.04,.42),n2)*n1*.7+step(.985,h)*(.6+.4*sin(uTime*4.+h*600.))*vec3(1.6,1.7,2.2);}
+    else if(uStyle==4){c=hue(fract(vP.y*1.3+vP.x*.5+uTime*.25));em=c*c*.12;}
+    else if(uStyle==5){c=mix(vec3(.55,.85,1.),vec3(.9,.98,1.),big);em=vec3(.03,.1,.17);}
+    else if(uStyle==6){float f=vn(vP*10.+vec3(0,uTime*.6,0));c=mix(vec3(.03,.06,.02),vec3(.12,.3,.03),big);em=smoothstep(.55,.8,f)*vec3(.35,1.5,.08);}
+    else if(uStyle==7){c=mix(vec3(.75,.4,.04),vec3(1.,.78,.2),big);em=vec3(.12,.06,.0);}
+    float cm=smoothstep(.44,.56,vF);diffuseColor.rgb=mix(vColor*(.84+.26*pa),c,cm);em=em*cm+diffuseColor.rgb*mix(.16,.07,cm);`)
+  .replace('#include <emissivemap_fragment>','float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=em*.6+rm*(diffuseColor.rgb*.28+.015);');};return m;}
+
 /* ---------- batching: many shapes, one draw call ---------- */
 const _m=new THREE.Matrix4(),_e=new THREE.Euler(),_qq=new THREE.Quaternion(),_C=new THREE.Color(),_C2=new THREE.Color();
 export class Batch{constructor(){this.l=[];}
