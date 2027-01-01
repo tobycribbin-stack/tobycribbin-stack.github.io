@@ -120,7 +120,7 @@ export function skinMat(u){const m=new THREE.MeshLambertMaterial({vertexColors:t
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uTime:U.t});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aFur;varying float vF;varying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vF=aFur;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uC1,uC2;uniform float uTime;uniform int uStyle;varying float vF;varying vec3 vP;'+GLSL+'vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}')
-  .replace('#include <color_fragment>',`vec3 em=vec3(0.);float h=h31(floor(vP*115.)),big=vn(vP*9.),pa=vn(vP*26.)*.6+vn(vP*60.)*.4;vec3 c=uC1*(.86+.24*pa);
+  .replace('#include <color_fragment>',`vec3 em=vec3(0.);float h=h31(floor(vP*115.)),big=vn(vP*9.),pa=vn(vP*26.)*.6+vn(vP*60.)*.4;vec3 c=uC1*(.95+.1*pa);
     if(uStyle==1)c=mix(uC1,uC2,smoothstep(.45,.55,sin(vP.y*42.+vn(vP*11.)*5.)*.5+.5));
     else if(uStyle==2){float f=vn(vP*8.+vec3(0,-uTime*.5,0)),k=smoothstep(.13,.0,abs(f-.5));c=vec3(.035,.02,.02);em=mix(vec3(1.6,.22,.02),vec3(2.4,1.1,.15),k)*k*1.3;}
     else if(uStyle==3){float n1=vn(vP*5.+uTime*.12),n2=vn(vP*9.-uTime*.1);c=mix(vec3(.02,.01,.07),vec3(.22,.03,.36),n1);em=mix(vec3(.02,.05,.3),vec3(.5,.04,.42),n2)*n1*.7+step(.985,h)*(.6+.4*sin(uTime*4.+h*600.))*vec3(1.6,1.7,2.2);}

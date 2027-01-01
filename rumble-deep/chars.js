@@ -8,27 +8,29 @@ const PI=Math.PI,UP=V3(0,1,0),SKIN=0x3b3444,SKIN2=0x6d6076;
 /* ================= APE SCULPT (built once, shared) ================= */
 const wr=(x)=>Math.abs(x);
 const headSdf=(x,y,z)=>{const X=wr(x);let d=ell(X,y,z,0,.025,.02,.188,.172,.185);d=smin(d,ell(X,y,z,0,-.06,-.05,.15,.115,.15),.08);d=smin(d,ell(X,y,z,0,-.062,-.14,.122,.082,.08),.06);d=smin(d,ell(X,y,z,.07,.08,-.118,.08,.045,.055),.05);
- d=smin(d,ell(X,y,z,.2,.015,.045,.03,.068,.045),.014);d=Math.max(d,-ell(X,y,z,.236,.015,.03,.012,.042,.028));d=Math.max(d,-ell(X,y,z,.08,.047,-.196,.04,.026,.03));return d;};
+ d=smin(d,ell(X,y,z,.192,.012,.035,.036,.07,.05),.008);d=Math.max(d,-ell(X,y,z,.08,.047,-.196,.04,.026,.03));return d;};
+const headOnly=(x,y,z)=>smin(ell(wr(x),y,z,0,.025,.02,.188,.172,.185),ell(wr(x),y,z,0,-.06,-.05,.15,.115,.15),.08);
 /* where the pale face is: wide across the eyes, a small dip between the brows, round at the chin */
 const faceMask=(x,y,z)=>{const X=wr(x);if(z>.0)return-1;return-smin(ell(X,y,0,.076,.042,0,.083,.066,9),ell(X,y,0,0,-.06,0,.136,.098,9),.06)*9;};
 const PALE=0xaebcbc,PALE2=0xa3b0b0,fm=v=>clamp(.5-v,0,1),speck=(x,y,z,k=.1)=>{const n=(noise(x*48,y*48,z*48)-.5)*2*k;const q=v=>clamp(Math.round(v*(1+n)),0,255);return q(174)<<16|q(188)<<8|q(188);};
-const headGeo=sculpt([-.28,-.27,-.28],[.28,.27,.26],.0125,headSdf,(x,y,z)=>{const ear=wr(x)>.19&&wr(y-.015)<.066;return[ear?PALE2:speck(x,y,z,.05),ear?0:fm(faceMask(x,y,z)),0,1];});
-const torsoSdf=(x,y,z)=>{const X=wr(x);let d=ell(X,y,z,0,-.03,0,.188,.25,.15);d=smin(d,ell(X,y,z,0,-.21,0,.186,.2,.15),.12);d=smin(d,ell(X,y,z,.195,.105,0,.1,.09,.092),.1);d=smin(d,caps(X,y,z,[0,.1,0],[0,.27,.0],.15,.125),.09);/* a soft flat bottom */return-smin(-d,y+.38,.05);};
+const headGeo=sculpt([-.28,-.27,-.28],[.28,.27,.26],.0125,headSdf,(x,y,z)=>{const ear=ell(wr(x),y,z,.192,.012,.035,.036,.07,.05)<.006&&headOnly(x,y,z)>.004;return[ear?PALE2:speck(x,y,z,.05),ear?0:fm(faceMask(x,y,z)),0,1];});
+const torsoSdf=(x,y,z)=>{const X=wr(x);/* a straight tube with a round edge at the bottom, wide soft shoulders on top */const q=Math.pow(Math.pow(X/.168,2.4)+Math.pow(wr(z)/.132,2.4),1/2.4)-1;let d=Math.max(q*.132,-9);{const ax=q*.132+.075,ay=-(y+.365)+.075;d=Math.min(Math.max(ax,ay),0)+Math.hypot(Math.max(ax,0),Math.max(ay,0))-.075;}d=-smin(-d,-(y-.06),.1);d=smin(d,ell(X,y,z,0,.03,0,.17,.16,.135),.08);d=smin(d,caps(X,y,z,[0,.125,0],[.245,.098,0],.098,.082),.07);return smin(d,caps(X,y,z,[0,.1,0],[0,.27,.0],.152,.126),.08);};
 /* the patch on the front: a tall rounded shape, and speckled */
-const torsoGeo=sculpt([-.38,-.45,-.24],[.38,.38,.24],.0145,torsoSdf,(x,y,z)=>[speck(x*1.4,y*1.4,z,.17),z>-.04?1:fm((1-Math.pow(Math.pow(wr(x)/.126,2.5)+Math.pow(wr(y+.085)/.178,2.5),.4))*6)]);
-const upGeo=sculpt([-.13,-.1,-.13],[.13,.5,.13],.0165,(x,y,z)=>smin(caps(x,y,z,[0,0,0],[0,.38,0],.086,.07),ell(x,y,z,0,.1,0,.084,.12,.086),.05),()=>[PALE,1]);
-const foreGeo=sculpt([-.13,-.1,-.13],[.13,.48,.13],.0155,(x,y,z)=>smin(caps(x,y,z,[0,0,0],[0,.3,0],.0705,.054),caps(x,y,z,[0,.27,0],[0,.38,0],.054,.04),.03),()=>[PALE,1]);
+const torsoGeo=sculpt([-.38,-.45,-.24],[.38,.38,.24],.0145,torsoSdf,(x,y,z)=>[speck(x*1.4,y*1.4,z,.17),z>-.04?1:fm((1-Math.pow(Math.pow(wr(x)/.116,2.5)+Math.pow(wr(y+.085)/.178,2.5),.4))*6)]);
+/* long even arms: both halves are as thick where they meet, so you never see a join */
+const upGeo=sculpt([-.13,-.1,-.13],[.13,.5,.13],.0155,(x,y,z)=>caps(x,y,z,[0,0,0],[0,.38,0],.081,.0665),()=>[PALE,1]);
+const foreGeo=sculpt([-.13,-.1,-.13],[.13,.48,.13],.0145,(x,y,z)=>smin(caps(x,y,z,[0,0,0],[0,.3,0],.0665,.05),caps(x,y,z,[0,.27,0],[0,.38,0],.05,.038),.03),()=>[PALE,1]);
 const legGeo=0&&sculpt([-.14,-.56,-.26],[.14,.12,.14],.022,(x,y,z)=>{let d=caps(x,y,z,[0,0,0],[0,-.4,0],.1,.07);d=smin(d,ell(x,y,z,0,-.47,-.06,.075,.05,.13),.05);for(const k of[-.045,0,.045])d=smin(d,ell(x,y,z,k,-.485,-.185,.026,.028,.035),.012);return Math.max(d,-.52-y);},(x,y,z)=>[SKIN2,y<-.4?0:1]);
 /* slim hands, fingers close together, green on the back and pale on the fingers */
-const handSdf=s=>(x,y,z)=>{x*=s;let d=ell(x,y,z,0,0,-.01,.056,.032,.07);for(const [k,l] of[[-.036,.112],[0,.132],[.035,.116]]){d=smin(d,caps(x,y,z,[k,0,-.06],[k*.98,-.006,-.06-l*.55],.0205,.019),.01);d=smin(d,caps(x,y,z,[k*.98,-.006,-.06-l*.55],[k*.92,-.03,-.06-l],.019,.0145),.008);}
- d=smin(d,caps(x,y,z,[-.045,0,.01],[-.078,-.014,-.06],.02,.0165),.016);return smin(d,caps(x,y,z,[0,0,.03],[0,.004,.062],.04,.041),.03);},handGeo=s=>sculpt([-.13,-.1,-.24],[.13,.08,.14],.0108,handSdf(s),(x,y,z)=>[PALE2,z>.05?1:Math.min(z<-.045?fm((-.008-y)*70):1,fm((-.125-z)*30))]);
+const handSdf=s=>(x,y,z)=>{x*=s;let d=ell(x,y,z,0,0,-.01,.05,.031,.075);for(const [k,l] of[[-.032,.125],[0,.15],[.031,.13]]){d=smin(d,caps(x,y,z,[k,0,-.06],[k*.98,-.006,-.06-l*.55],.0205,.019),.01);d=smin(d,caps(x,y,z,[k*.98,-.006,-.06-l*.55],[k*.92,-.03,-.06-l],.019,.0145),.008);}
+ d=smin(d,caps(x,y,z,[-.045,0,.01],[-.078,-.014,-.06],.02,.0165),.016);return smin(d,caps(x,y,z,[0,0,.03],[0,.004,.062],.04,.041),.03);},handGeo=s=>sculpt([-.13,-.1,-.26],[.13,.08,.14],.0108,handSdf(s),(x,y,z)=>[PALE2,z>.05?1:z<-.05?fm((-.006-y-clamp((-z-.1)*.16,0,.02))*60):1]);
 /* a glove: the same hand, a little fatter */const gloveC={},gloveGeo=(id,s,fat,col)=>gloveC[id+s]||(gloveC[id+s]=sculpt([-.16,-.13,-.27],[.16,.11,.13],.0125,(x,y,z)=>handSdf(s)(x,y,z)-fat,col));
 const HAND=[handGeo(-1),handGeo(1)];
 const coreGeo=new THREE.BufferGeometry(),crestGeo=coreGeo,irisGeo=coreGeo;/* no crystals on the new ape */
 const faceGeo=(()=>{const b=new Batch();for(const s of[-1,1])b.add(G.ball,0xe6ecec,{p:[s*.08,.045,-.155],s:[.037,.026,.026]});return b.geo();})();
 /* big dark half-shut eyes that slope down at the outside, two tiny nostrils and a long flat mouth */
 const pupGeo=(()=>{const b=new Batch(),at=(x,y)=>{let z=-.3;while(z<0&&headSdf(x,y,z)>.0005)z+=.001;return z;};for(const s of[-1,1]){b.add(G.ball,0x0c0b0e,{p:[s*.078,.046,-.1685],r:[0,0,-s*.35],s:[.0255,.0185,.0165]}).add(G.tube([[s*.119,.036,at(.119,.036)+.006],[s*.104,.062,at(.104,.062)+.001],[s*.078,.071,at(.078,.071)],[s*.05,.06,at(.05,.06)]],.0055,12),0x232a2a).add(G.ball,0x30383a,{p:[s*.019,-.006,at(.019,-.006)],s:[.0062,.005,.006]});}
- const P=[];for(let i=-7;i<=7;i++){const x=i/7*.1;P.push([x,-.062-Math.abs(i)*.0002,at(x,-.062)]);}b.add(G.tube(P,.0055,28),0x17191a);return b.geo();})();
+ const P=[];for(let i=-7;i<=7;i++){const x=i/7*.093;P.push([x,-.062-Math.abs(i)*.0002,at(x,-.062)]);}b.add(G.tube(P,.0055,28),0x17191a);return b.geo();})();
 const MAXS=16;
 function furPart(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,MAXS);m.count=n;return m;}
 const shade=new THREE.Mesh(new THREE.CircleGeometry(.42,20).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.42,depthWrite:false}));

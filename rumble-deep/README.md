@@ -86,3 +86,7 @@ Change the number in `version.json` with every upload. The page asks for it firs
 ## How running feels
 
 - `RUN` in game.js. `boost` is how much faster than your hand you go (1 is exactly your hand), `max` is the top speed, `hold` and `stop` are how fast you stop.
+
+## Tanks
+
+- One for each army in War, behind the front trench. The model is `tank()` in `war.js`, the driving is `Z.drive` in `horrific.js`. `THP` is how much it can take, `SHELL` is the big gun. A destroyed tank comes back after 45 seconds.
