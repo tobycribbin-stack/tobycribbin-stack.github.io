@@ -45,16 +45,3 @@ Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. 
 ## Maps and monsters
 Fourteen voting maps: Factory, Backrooms (15 x 11 rooms in four zones), Canyon, Forest, Facility, School, Jungle (treehouses, bridges, bouncy leaves) and the scary ones: Asylum, Haunted Mansion, Graveyard, Endless Halls (a hotel). Also Crystal Caves, Old Mines and Block World (one metre blocks you can climb). `rooms.js` furnishes the indoor ones, `worlds.js` builds the last four, `places.js` the rest. Pictures for the vote are `art/map1..14.webp`.
 Coins only come from playing. Monsters that follow you do not earn anything.
-
-## The Brute and The Smelter
-Full 3D models (`art/brute.glb`, `art/smelter.glb`) with their own idle, walk, run, attack and roar moves. `beasts.js` loads them.
-The Smelter's hands melt into weapons. VR: A spear, B hammers, Y grapple hook, press the same button again for normal hands. Swing the spear and hammers. Hold the right trigger to fire the hook: it pulls you to walls and pulls apes to you, let go to drop. Click the left stick for the sandbox menu and the right stick for the torch. On a computer: 1, 2, 3, then click.
-
-## Jingles and Half-Dead
-Full colour models (`art/jingles.glb`, `art/halfdead.glb`), loaded by `beasts.js`. Each has three powers on A, B and Y in VR, or 1, 2 and 3 on a computer. Click the left stick for the sandbox menu while playing as them.
-- Jingles: spring punch (6 metres), surprise box (he pops out when an ape comes near), swap places with an ape you point at. His bells jingle when he runs.
-- Half-Dead: play dead (apes ignore him until they are close, then he grabs), lunge, steal an arm (reach further for 30 seconds). He leaves a blood trail.
-The code is the block marked JINGLES AND HALF-DEAD in `game.js`. Wait times are the `AB.cd[...]=` numbers, in seconds.
-
-## Overload
-No legs, runs on his fists (`art/overload.glb`). VR: hold A for the laser (aim with your right hand, overheats after 3 seconds), hold B for the grapple hook (aim with your left hand), Y for the shockwave. Computer: hold 1 or right click, hold 2, press 3. When the game controls him he stops, glows for a second, then fires at where you were. The code is above `abT` in `game.js`.

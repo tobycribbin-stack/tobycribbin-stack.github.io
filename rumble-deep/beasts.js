@@ -1,9 +1,9 @@
-// The Brute, The Smelter, Jingles, Half-Dead and Overload: real skinned models (art/*.glb) with their own moves. The Smelter's hands melt into weapons.
+// Loader for full 3D monsters (art/*.glb). None are in the game right now: to add one, give it a line in X and one in MONS (chars.js).
 import {THREE,V3,clamp,lerp,Batch,G as S_,propMat,puff} from './core.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 /* eye: how high the face is. w and r: how fast (metres a second) the walk and run clips cover ground. fz: how far the face sticks out from the middle of the head. fps: jerky old-tape movement */
-const PI=Math.PI,X={brute:{eye:2.5,w:1.35,r:3.8,f:[0,2.45,.62],fps:0},smelter:{eye:2.6,w:1.2,r:3.7,f:[0,2.6,.42],fps:0},jingles:{eye:2.55,w:2.1,r:6,f:[0,2.55,.28],fps:14},halfdead:{eye:1.29,w:1.4,r:4.5,f:[0,1.29,.62],fps:14},overload:{eye:1.66,w:1.5,r:4.4,f:[0,1.66,.47],fps:0}},D={},base=new URL('./art/',import.meta.url);
+const PI=Math.PI,X={},D={},base=new URL('./art/',import.meta.url);
 const EYE=new THREE.Color(1,.05,.02),mkMat=glow=>{const m=new THREE.MeshLambertMaterial({vertexColors:true});m.userData.g=glow;m.customProgramCacheKey=()=>'beast'+glow;
  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aEye;varying float vEye;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEye=aEye;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEye;').replace('#include <emissivemap_fragment>',`float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*${glow.toFixed(3)}+rm*(diffuseColor.rgb*.25+.01)+diffuseColor.rgb*vEye*2.6;`);};return m;},MAT=mkMat(.05),LIT=mkMat(.55);

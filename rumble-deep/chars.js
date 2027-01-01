@@ -214,12 +214,7 @@ export const MONS=[
  {id:'crook',name:'Mr Crook',price:500000,r:4,d:'Very fast when nobody is looking',sp:7.2,ai:1.45,shy:1,quiet:1,how:'He only moves when nobody looks at him, and you will not hear him.'},
  {id:'cinder',name:'Cinder',price:650000,r:4,d:'Burned, angry and very fast',sp:7.3,ai:1.06,burst:1,reach:1.9,walk:1,how:'He runs in bursts. Get round a corner before he charges.'},
  {id:'barb',name:'Barb',price:2000000,r:4,d:'Shoots spikes out of his hand',sp:6.9,ai:1,reach:1.8,walk:1,shoot:1,how:'When he stops and lifts his hand, move. The spikes fly straight.'},
- {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers that smash apes to bits',sp:7,ai:1.02,burst:1,reach:2.8,walk:1,smash:1,how:'One hit from those hammers and you are in pieces. Do not let him get close.'},
- {id:'brute',name:'The Brute',price:250000,r:4,d:'Huge, buff and really angry',sp:6.7,ai:1.02,reach:2.1,shop:.82,how:'He is massive and his arms are long. Do not get cornered.'},
- {id:'smelter',name:'The Smelter',price:1500000,r:4,d:'Hands melt into a spear, hammers or a grapple hook',sp:6.9,ai:1.04,reach:2.5,morph:1,shop:.84,how:'His hands turn into weapons. He can hook you from far away.'},
- {id:'halfdead',name:'Half-Dead',price:800000,r:4,d:'Plays dead, lunges, and wears your arms',sp:6.8,ai:1.03,still:1,abil:'halfdead',shop:1.12,how:'If you see half a body on the floor, do not go near it. Follow the blood.'},
- {id:'jingles',name:'Jingles',price:1500000,r:4,d:'Spring punch, surprise boxes, swaps places with you',sp:6.9,ai:1,reach:1.9,abil:'jingles',shop:.86,how:'Listen for the bells. Do not open the presents. He can punch you from 6 metres.'},
- {id:'overload',name:'Overload',price:3500000,r:4,d:'Laser gun, grapple hook and a shockwave',sp:7,ai:1.03,reach:2.1,abil:'overload',shop:1.02,how:'When his arm starts to glow, get behind a wall. The laser goes straight through apes.'}];
+ {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers that smash apes to bits',sp:7,ai:1.02,burst:1,reach:2.8,walk:1,smash:1,how:'One hit from those hammers and you are in pieces. Do not let him get close.'}];
 export function makeMon(id){return BEASTS[id]?BEASTS[id]():GHOULS[id]?GHOULS[id]():gnash();}
 let ballG;export function furBall(id){const f=item('fur',id),n=isQuest?4:8,u={uC1:{value:new THREE.Color(f.c[0])},uC2:{value:new THREE.Color(f.c[1])},uStyle:{value:f.st||0},uLen:{value:.05},uShells:{value:n-1},uDen:{value:90}};ballG||=sculpt([-.25,-.25,-.25],[.25,.25,.25],.03,(x,y,z)=>Math.hypot(x,y,z)-.17,()=>[0x333333,1]);return furPart(ballG,furMat(u),n);}
 /* pickaxes: shaft along +y from the hand, head at top */

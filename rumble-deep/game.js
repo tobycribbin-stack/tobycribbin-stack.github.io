@@ -15,7 +15,7 @@ await Promise.race([Promise.all([document.fonts.load('80px Bungee')]).catch(()=>
 let S={coins:0,own:{head:['none'],face:['none'],hand:['none'],back:['none'],fur:['cyan'],trail:['none']},wear:{head:'none',face:'none',hand:'none',back:'none',fur:'cyan',trail:'none'},pick:0,mons:[],active:[],tnt:3,beast:'gnash',name:'',chest:0,gore:true};
 try{const s=JSON.parse(localStorage.getItem(LS));if(s)S={...S,...s,own:{...S.own,...s.own},wear:{...S.wear,...s.wear}};
  else{const o=JSON.parse(localStorage.getItem('gilla-mine-v2'));if(o){S.coins=o.coins||0;S.own.head=o.hats||['none'];S.wear.head=o.hat||'none';S.own.fur=o.colors||['cyan'];S.wear.fur=o.color||'cyan';S.pick=o.pick||0;S.mons=o.monsters||[];S.active=o.active||[];S.name=o.name||'';}}}catch(e){}
-{const old={grub:150,bat:600,mole:1500,golem:4000,babo:10000,wyrm:20000,void:45000};for(const i of S.mons)if(old[i])S.coins+=old[i];S.mons=S.mons.filter(i=>MONS.some(m=>m.id===i));S.active=S.active.filter(i=>S.mons.includes(i));if(!MONS.some(m=>m.id===S.beast))S.beast='gnash';}
+{const old={grub:150,bat:600,mole:1500,golem:4000,babo:10000,wyrm:20000,void:45000,/* taken out, coins given back */brute:250000,smelter:1500000,halfdead:800000,jingles:1500000,overload:3500000};for(const i of S.mons)if(old[i])S.coins+=old[i];S.mons=S.mons.filter(i=>MONS.some(m=>m.id===i));S.active=S.active.filter(i=>S.mons.includes(i));if(!MONS.some(m=>m.id===S.beast))S.beast='gnash';}
 if(!S.own.fur.includes('custom'))S.own.fur.push('custom');S.wear.skin||='#12c4d6';let saveT=0;const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const mon=id=>MONS.find(m=>m.id===id)||MONS[0],nf=n=>Math.floor(n).toLocaleString('en-GB');
 
