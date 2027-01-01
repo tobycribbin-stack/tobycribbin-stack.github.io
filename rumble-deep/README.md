@@ -13,7 +13,7 @@ As the monster: grip a body to pick it up. Grip an arm or head and pull (or sque
 (Rooms and the mic are set up on the menu before you go into VR.)
 
 ## Moving in VR
-No crouching: your height is measured when you start. Press your hands down at about belly height and pull back.
+No crouching: your height is measured when you start. Stand up and the ape stands up too, or click the left stick to stand tall while sitting. Press your hands down at about belly height and pull back.
 
 ## Lobby
 Computer (left of spawn): join or host rooms, skin colour, name, voice test. Mirror (right of spawn). Portals to the Monster Shop and Cosmetic Shop. Green EXIT portals leave any mode.
@@ -49,3 +49,7 @@ Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. 
 ## Maps and monsters
 Fourteen voting maps: Factory, Backrooms (15 x 11 rooms in four zones), Canyon, Forest, Facility, School, Jungle (treehouses, bridges, bouncy leaves) and the scary ones: Asylum, Haunted Mansion, Graveyard, Endless Halls (a hotel). Also Crystal Caves, Old Mines and Block World (one metre blocks you can climb). `rooms.js` furnishes the indoor ones, `worlds.js` builds the last four, `places.js` the rest. Pictures for the vote are `art/map1..14.webp`.
 Coins only come from playing. Monsters that follow you do not earn anything.
+
+## Mod Shop and mod menu
+`mods.js`. The blue portal in the lobby goes to the Mod Shop, where each panel on the wall sells one mod (Long Arms is first, 2,000 coins). A opens the mod menu on your left hand in VR: touch a row with your right hand, or point and pull the trigger, to switch a mod on or off. On a computer: M opens it, 1 to 8 switch. Mods only work while you are an ape, and Fly does not work inside a round. Names and prices are in `MODS`.
+A no longer jumps in VR: you jump by pushing off with your arms. With the jetpack on, hold A in the air to fly.
