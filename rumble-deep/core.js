@@ -115,11 +115,13 @@ export function furMat(u){const m=new THREE.MeshLambertMaterial({vertexColors:tr
    }else{if(vSh>0.)discard;diffuseColor.rgb*=vColor;}`)
   .replace('#include <emissivemap_fragment>','float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=em*.6+rm*(diffuseColor.rgb*.55+.03);');};return m;}
 
+/* what is different about the head (the painted face) and the body (the patch on the front) */
+const PARTS={'':'float plain=1.;','body':'float plain=1.;if(vP.z<0.){float q=pow(pow(abs(vP.x)/.1226,2.7)+pow(abs(vP.y+.0936)/.1697,2.7),1./2.7);cm*=smoothstep(.975,1.025,q);}','head':'float plain=1.;cm*=1.-smoothstep(.1855,.1885,abs(vP.x));vcl=mix(vec3(.37,.41,.42),vcl,cm);if(vP.z<.0){vec4 f=texture2D(uFace,vec2(vP.x*2.24+.5,1.-((.18-vP.y)*2.1832+.055)));float fa_=f.a*smoothstep(.0,-.03,vP.z);cm*=1.-fa_;if(fa_>.5){plain=smoothstep(.04,.12,f.r)*(1.-smoothstep(.6,.7,f.r));}vcl=mix(vcl,f.rgb,fa_);em+=f.rgb*smoothstep(.62,.8,f.r)*fa_*.6;}'};
 /* smooth painted skin for the apes: no strands. aFur says where the colour goes; the rest keeps its own pale paint */
-export function skinMat(u){const m=new THREE.MeshLambertMaterial({vertexColors:true});m.customProgramCacheKey=()=>'apeskin';
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uTime:U.t});
+export function skinMat(u,part='',tex=null){const m=new THREE.MeshLambertMaterial({vertexColors:true});m.customProgramCacheKey=()=>'apeskin'+part;const face=tex?{uFace:{value:tex}}:{};
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uTime:U.t},face);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aFur;varying float vF;varying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vF=aFur;');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uC1,uC2;uniform float uTime;uniform int uStyle;varying float vF;varying vec3 vP;'+GLSL+'vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}')
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uC1,uC2;uniform float uTime;uniform int uStyle;'+(part==='head'?'uniform sampler2D uFace;':'')+'varying float vF;varying vec3 vP;'+GLSL+'vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}')
   .replace('#include <color_fragment>',`vec3 em=vec3(0.);float h=h31(floor(vP*115.)),big=vn(vP*9.),pa=vn(vP*26.)*.6+vn(vP*60.)*.4;vec3 c=uC1*(.95+.1*pa);
     if(uStyle==1)c=mix(uC1,uC2,smoothstep(.45,.55,sin(vP.y*42.+vn(vP*11.)*5.)*.5+.5));
     else if(uStyle==2){float f=vn(vP*8.+vec3(0,-uTime*.5,0)),k=smoothstep(.13,.0,abs(f-.5));c=vec3(.035,.02,.02);em=mix(vec3(1.6,.22,.02),vec3(2.4,1.1,.15),k)*k*1.3;}
@@ -128,7 +130,10 @@ export function skinMat(u){const m=new THREE.MeshLambertMaterial({vertexColors:t
     else if(uStyle==5){c=mix(vec3(.55,.85,1.),vec3(.9,.98,1.),big);em=vec3(.03,.1,.17);}
     else if(uStyle==6){float f=vn(vP*10.+vec3(0,uTime*.6,0));c=mix(vec3(.03,.06,.02),vec3(.12,.3,.03),big);em=smoothstep(.55,.8,f)*vec3(.35,1.5,.08);}
     else if(uStyle==7){c=mix(vec3(.75,.4,.04),vec3(1.,.78,.2),big);em=vec3(.12,.06,.0);}
-    float cm=smoothstep(.44,.56,vF);diffuseColor.rgb=mix(vColor*(.84+.26*pa),c,cm);em=em*cm+diffuseColor.rgb*mix(.16,.07,cm);`)
+    float cm=smoothstep(.44,.56,vF);vec3 vcl=vColor;${PARTS[part]}diffuseColor.rgb=mix(vcl,c,cm);
+    /* short soft fur, painted: fine streaks that run down, and bigger soft patches. Far away the streaks fade out */
+    float fw=fwidth(vP.x)+fwidth(vP.y)+fwidth(vP.z),fa=1.-smoothstep(.003,.012,fw);float st=vn(vec3(vP.x*230.,vP.y*52.,vP.z*230.))*.65+vn(vec3(vP.x*420.+7.,vP.y*95.,vP.z*420.))*.35,pt=vn(vP*13.)*.6+vn(vP*31.+4.)*.4;diffuseColor.rgb*=(1.+(st-.5)*.36*fa*plain)*(.84+.32*pt)*(1.+(vn(vP*95.)-.5)*.34*plain*(1.-smoothstep(.012,.03,fw)));
+    em=em*max(cm,step(.62,vcl.r))+diffuseColor.rgb*.07;`)
   .replace('#include <emissivemap_fragment>','float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=em*.6+rm*(diffuseColor.rgb*.28+.015);');};return m;}
 
 /* ---------- batching: many shapes, one draw call ---------- */
