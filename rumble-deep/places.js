@@ -2,6 +2,8 @@
 // but the walls, the sky, the ground and everything in them are built here.
 import {THREE,V3,G,Batch,surfaceNets,noise,fbm,clamp,smooth,U,caveMat,propMat,metalMat,gemMat,isQuest} from './core.js';
 import {ZONES,zoneMap,furnish,eyes,card} from './rooms.js';
+import {worldAir,buildWorld} from './worlds.js';
+const NEW={hall:1,cave:1,mine:1,block:1};
 const PI=Math.PI;
 /* ---- textures, painted once ---- */
 const TX={};function tex(k,w,h,f){if(TX[k])return TX[k];const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=isQuest?4:8;return TX[k]=t;}
@@ -41,7 +43,7 @@ class Quads{constructor(){this.p=[];this.n=[];this.u=[];this.i=[];}
 
 /* ================= SHAPES (positive = open space). One function drives both what you see and what you bump into ================= */
 const TK=.22;/* half a wall */
-export function placeAir(k,x,y,z){const{TH,open,rad,MX0,MZ0,CS,MC,MR,MY,cellX,cellZ}=k,C=Math.floor((x-MX0)/CS),R=Math.floor((z-MZ0)/CS);let d;
+export function placeAir(k,x,y,z){if(NEW[k.TH.st])return worldAir(k,x,y,z);const{TH,open,rad,MX0,MZ0,CS,MC,MR,MY,cellX,cellZ}=k,C=Math.floor((x-MX0)/CS),R=Math.floor((z-MZ0)/CS);let d;
  if(TH.st==='box'){if(C<0||R<0||C>=MC||R>=MR||!open[R])return-3;const o=open[R][C],lx=x-cellX(C),lz=z-cellZ(R),q=CS/2-TK,h=y-MY,Hc=(a,b)=>k.cH?.[a]?.[b]??TH.H,h0=Hc(R,C),dr=(a,b)=>Math.min(TH.door,h0,Hc(a,b));d=h0-h;
   for(const[on,a,b,w,t]of[[o.e,lx,lz,k.gap(R,C,'e'),dr(R,C+1)],[o.w,-lx,lz,k.gap(R,C-1,'e'),dr(R,C-1)],[o.s,lz,lx,k.gap(R,C,'s'),dr(R+1,C)],[o.n,-lz,lx,k.gap(R-1,C,'s'),dr(R-1,C)]])d=Math.min(d,on?Math.max(q-a,Math.min(w-Math.abs(b),t-h)):q-a);}
  else{d=-9;const up=Math.max(0,y-MY);for(let r=R-1;r<=R+1;r++)for(let c=C-1;c<=C+1;c++){if(r<0||c<0||r>=MR||c>=MC||!open[r])continue;const cx=cellX(c),cz=cellZ(r),o=open[r][c];d=Math.max(d,rad[r][c]-Math.hypot(x-cx,z-cz));
@@ -54,7 +56,7 @@ export function solidAir(L,x,y,z,MY,d){for(const s of L){const dx=x-s[0],dz=z-s[
 /* props get a little light of their own, so they match the baked walls */
 export const selfLit=(g,v)=>{const a=g.attributes.aGlow;for(let i=0;i<a.count;i++)if(a.getX(i)<v)a.setX(i,v);return g;};
 /* ================= BUILDERS ================= */
-export function buildPlace(k){const Q=k.R2,{TH,R,deep,MY,MC,MR,CS,ST,cellX,cellZ,open,rad,light,bake,air,solids}=k,b=new Batch(),m=new Batch(),e=new Batch();const cells=[];for(let r=0;r<MR;r++)for(let c=0;c<MC;c++)cells.push({r,c,x:cellX(c),z:cellZ(r),st:c===ST.c&&r===ST.r});
+export function buildPlace(k){if(NEW[k.TH.st])return buildWorld(k,{Quads,litMat,tex,speck,stain});const Q=k.R2,{TH,R,deep,MY,MC,MR,CS,ST,cellX,cellZ,open,rad,light,bake,air,solids}=k,b=new Batch(),m=new Batch(),e=new Batch();const cells=[];for(let r=0;r<MR;r++)for(let c=0;c<MC;c++)cells.push({r,c,x:cellX(c),z:cellZ(r),st:c===ST.c&&r===ST.r});
  const white=new THREE.Color(1,1,1),lit=(q,t,col)=>{const g=q.geo();deep.add(new THREE.Mesh(bake(g,'deep',(c,x,y,z)=>c.copy(col||white).multiplyScalar(.82+noise(x*.4,y*.4,z*.4)*.36),k.lightAir),litMat(t)));};
  /* corners are always clear of the paths that the bots walk */
  const corner=(o,q=2.45)=>{const a=R()<.5?-1:1,s=R()<.5?-1:1;return[o.x+a*q,o.z+s*q,a,s];};
@@ -128,7 +130,7 @@ export function buildPlace(k){const Q=k.R2,{TH,R,deep,MY,MC,MR,CS,ST,cellX,cellZ
    if(!grv)for(const o of cells){if(o.st||R()>.3)continue;const[x,z]=corner(o,1.35);if(solids.some(s=>Math.hypot(s[0]-x,s[1]-z)<1))continue;/* a mossy log or a stump */if(R()<.5){const a=R()*3;b.add(G.cyl,0x4e3826,{p:[x,MY+.2,z],r:[PI/2,0,a],q:new THREE.Quaternion().setFromEuler(new THREE.Euler(PI/2,a,0,'YXZ')),s:[.2,1.6,.2]}).add(G.cyl,0x466a2a,{q:new THREE.Quaternion().setFromEuler(new THREE.Euler(PI/2,a,0,'YXZ')),p:[x,MY+.25,z],s:[.17,1.2,.17]});}else b.add(G.cyl,0x5a4028,{p:[x,MY+.2,z],s:[.32,.4,.32]}).add(G.cyl,0xc09a62,{p:[x,MY+.405,z],s:[.27,.012,.27]});}
    function jungle(){const boxy=(x,y,z,w,h,d)=>k.box(x,y,z,w,h,d,{deep:1}),FL=2.9;
     /* vines, flowers, ponds and lanterns */
-    for(const o of cells){for(let i=0;i<(isQuest?4:8);i++){const a=R()*7,q=1.6+R()*2.2,x=o.x+Math.cos(a)*q,z=o.z+Math.sin(a)*q,l=1.6+R()*3.4;b.add(G.cyl6,R()<.5?0x3a7a2a:0x2c5a20,{p:[x,MY+7.4-l/2,z],r:[(R()-.5)*.1,0,(R()-.5)*.1],s:[.022,l,.022]});if(R()<.5)b.add(G.cone5,0x5ab03a,{p:[x,MY+7.4-l,z],r:[PI,0,0],s:[.07,.24,.07]});}if(o.st)continue;
+    for(const o of cells){for(let i=0;i<(isQuest?4:8);i++){const a=Q()*7,q=1.6+Q()*2.2,x=o.x+Math.cos(a)*q,z=o.z+Math.sin(a)*q,l=1.6+Q()*3.4;b.add(G.cyl6,Q()<.5?0x3a7a2a:0x2c5a20,{p:[x,MY+7.4-l/2,z],r:[(Q()-.5)*.1,0,(Q()-.5)*.1],s:[.022,l,.022]});if(Q()<.5)b.add(G.cone5,0x5ab03a,{p:[x,MY+7.4-l,z],r:[PI,0,0],s:[.07,.24,.07]});}if(o.st)continue;
      for(let i=0;i<5;i++){const[x,z]=corner(o,1.3+R()*1.6),q=[0xff4a8a,0xffc21a,0xff6a20,0xc86aff,0xffffff][R()*5|0];if(air(x,MY+.5,z)<.2)continue;const h=.25+R()*.3;b.add(G.cyl6,0x3a8a2a,{p:[x,MY+h/2,z],s:[.014,h,.014]});for(let p=0;p<5;p++)b.add(G.ball,q,{p:[x+Math.cos(p*1.256)*.07,MY+h,z+Math.sin(p*1.256)*.07],s:[.055,.03,.055],glow:.25});b.add(G.ball,0xffe060,{p:[x,MY+h+.02,z],s:.035});}
      if(R()<.22&&!houses.some(h=>h.some(q=>q.r===o.r&&q.c===o.c))){const w=new THREE.Mesh(new THREE.CircleGeometry(1.5,22).rotateX(-PI/2),k.water());const[x,z]=corner(o,1.5);w.position.set(x,MY+.04,z);deep.add(w);for(let i=0;i<9;i++)b.add(G.dod,0x6a6a58,{p:[x+Math.cos(i*.7)*1.5,MY+.08,z+Math.sin(i*.7)*1.5],r:[i,i,0],s:.17+R()*.12});for(let i=0;i<3;i++)b.add(G.cyl,0x4a9a3a,{p:[x+(R()-.5)*1.6,MY+.06,z+(R()-.5)*1.6],s:[.2,.015,.2]});}}
     const lamp=(x,y,z)=>{b.add(G.box,0x3a2a18,{p:[x,y+.16,z],s:[.17,.04,.17]});e.add(G.box,0xffc860,{p:[x,y,z],s:[.13,.24,.13],glow:2.6});light(V3(x,y-.1,z),0xffb850,1.2,8,'deep');};

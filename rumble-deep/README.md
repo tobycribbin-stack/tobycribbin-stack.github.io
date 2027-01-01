@@ -39,7 +39,7 @@ Gumdrop (blue) and Patches (yellow face) are cut from the owner's own pictures. 
 - Old Sledge walks with the left joystick too (A crouches). Swing his hammers and whoever they hit is smashed to pieces, or slam the ground to smash everyone close by. On a computer, click to slam.
 
 ## Maps and monsters
-Ten voting maps: Factory, Backrooms (15 x 11 rooms in four zones), Canyon, Forest, Facility, School, Jungle (treehouses, bridges, bouncy leaves) and the scary ones: Asylum, Haunted Mansion, Graveyard. `rooms.js` furnishes the indoor ones, `places.js` builds the rest. Pictures for the vote are `art/map1..10.webp`.
+Fourteen voting maps: Factory, Backrooms (15 x 11 rooms in four zones), Canyon, Forest, Facility, School, Jungle (treehouses, bridges, bouncy leaves) and the scary ones: Asylum, Haunted Mansion, Graveyard, Endless Halls (a hotel). Also Crystal Caves, Old Mines and Block World (one metre blocks you can climb). `rooms.js` furnishes the indoor ones, `worlds.js` builds the last four, `places.js` the rest. Pictures for the vote are `art/map1..14.webp`.
 Coins only come from playing. Monsters that follow you do not earn anything.
 
 ## The Brute and The Smelter

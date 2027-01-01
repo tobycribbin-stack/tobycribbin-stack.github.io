@@ -30,14 +30,18 @@ export const MAPS=[
  {n:'Jungle',d:'Climb the treehouses, cross the bridges',id:'jun',st:'forest',size:[10,8],rad:[3,3.9,.5],tube:2.3,loops:34,amb:{b:.4,h:.6,f:.02,c:0x5a7a4a,k:1,l:.2},self:.8},
  {n:'Asylum',d:'Scary. The patients never left',id:'asy',st:'box',size:[10,8],H:3.3,door:2.5,gap:[1.05,1.5],uv:3.3,fuv:2.6,cuv:3,loops:30,amb:{b:.36,h:.13,f:.06,c:0x070b08,k:.15,l:.8,fl:1},self:.5,scary:1},
  {n:'Haunted Mansion',d:'Scary. The paintings are watching',id:'man',st:'box',size:[10,8],H:4.4,door:2.95,gap:[1.2,1.8],uv:4.4,fuv:2.6,cuv:4,loops:30,amb:{b:.42,h:.13,f:.05,c:0x0a0608,k:.18,l:.7,fl:1},self:.5,scary:1},
- {n:'Graveyard',d:'Scary. Do not wake them up',id:'grv',st:'forest',size:[10,8],rad:[2.9,3.9,.5],tube:2.2,loops:32,amb:{b:.5,h:.3,f:.05,c:0x141e20,k:.5,l:.6},self:.55,scary:1}];
+ {n:'Graveyard',d:'Scary. Do not wake them up',id:'grv',st:'forest',size:[10,8],rad:[2.9,3.9,.5],tube:2.2,loops:32,amb:{b:.5,h:.3,f:.05,c:0x141e20,k:.5,l:.6},self:.55,scary:1},
+ {n:'Endless Halls',d:'Scary. A hotel with no way out',id:'hal',st:'hall',size:[13,9],rad:[1.6,3.28,.24],loops:46,amb:{b:.3,h:.12,f:.055,c:0x0a0706,k:.18,l:.6,fl:1},self:.55,scary:1},
+ {n:'Crystal Caves',d:'Giant glowing caves and lakes',id:'cav',st:'cave',size:[11,8],rad:[2.9,4.3,.45],loops:34,amb:{b:.36,h:.2,f:.034,c:0x0a1018,k:.3,l:.4},self:.6},
+ {n:'Old Mines',d:'Rails, dynamite and dark tunnels',id:'min',st:'mine',size:[11,8],rad:[2.5,3.3,.35],loops:32,amb:{b:.36,h:.15,f:.05,c:0x0e0a08,k:.25,l:.55},self:.6},
+ {n:'Block World',d:'All blocks. Climb on everything',id:'blk',st:'block',size:[10,8],rad:[2,3.5,.5],loops:32,amb:{b:.34,h:.62,f:.014,c:0xb08c78,k:1,l:.2},self:.8}];
 export let mapId=0,TH=MAPS[0];
 let open=[],rad=[];
 export const maze=()=>open;
 const tube=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz,t=l?clamp(((x-ax)*dx+(z-az)*dz)/l,0,1):0;return[Math.hypot(x-ax-dx*t,z-az-dz*t),t];};
-const solids=[],K={get TH(){return TH;},get open(){return open;},get rad(){return rad;},MX0,MZ0,CS,get MC(){return MC;},get MR(){return MR;},MY,ST,cellX,cellZ,solids,cH:null,zn:null,get pads(){return pads;},box:(...a)=>box(...a),water:()=>waterM,goo:()=>gooM,gaps:[],gap:(r,c,k)=>K.gaps[r]?.[c]?.[k]||1.5};
+const solids=[],K={get TH(){return TH;},get open(){return open;},get rad(){return rad;},MX0,MZ0,CS,get MC(){return MC;},get MR(){return MR;},MY,ST,cellX,cellZ,solids,cH:null,zn:null,get pads(){return pads;},box:(...a)=>box(...a),beam:(...a)=>beam(...a),hit:(...a)=>hit(...a),cluster:(...a)=>cluster(...a),get R2sd(){return seed%61;},water:()=>waterM,goo:()=>gooM,gaps:[],gap:(r,c,k)=>K.gaps[r]?.[c]?.[k]||1.5};
 const lightAir=(x,y,z)=>Math.min(placeAir(K,x,y,z),y-MY);
-export function deepAir(x,y,z){if(TH.st)return solidAir(solids,x,y,z,MY,Math.min(placeAir(K,x,y,z),y-MY,TH.st==='box'?99:MY+7-y));const vy=(y-MY-1.5)*.84;let d=-6;const C=Math.floor((x-MX0)/CS),R=Math.floor((z-MZ0)/CS);
+export function deepAir(x,y,z){if(TH.st)return solidAir(solids,x,y,z,MY,Math.min(placeAir(K,x,y,z),y-MY,/^(box|hall|cave|mine)$/.test(TH.st)?99:MY+7-y));const vy=(y-MY-1.5)*.84;let d=-6;const C=Math.floor((x-MX0)/CS),R=Math.floor((z-MZ0)/CS);
  for(let r=R-1;r<=R+1;r++)for(let c=C-1;c<=C+1;c++){if(r<0||c<0||r>=MR||c>=MC||!open[r])continue;const cx=cellX(c),cz=cellZ(r),q=rad[r][c],o=open[r][c];
   d=Math.max(d,q-Math.hypot(x-cx,vy,z-cz));if(o.e){const[a]=tube(x,z,cx,cz,cx+CS,cz);d=Math.max(d,2.25-Math.hypot(a,vy));}if(o.s){const[a]=tube(x,z,cx,cz,cx,cz+CS);d=Math.max(d,2.25-Math.hypot(a,vy));}}
  if(y>MY)d=Math.max(d,PIT-.3-Math.hypot(x,z));
