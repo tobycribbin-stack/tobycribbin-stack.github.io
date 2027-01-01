@@ -66,8 +66,8 @@ Change the number in `version.json` with every upload. The page asks for it firs
 
 - `horrific.js` holds everything: the lobby, both arenas, guns, levels, bots and matches. Go through the red HORRIFIC portal in the lobby.
 - Three NPCs start a match: War (4 against 4, first to 30), 1v1 (first to 5), 2v2 (first to 12). Friends standing in the HORRIFIC lobby join, bots fill the other places.
-- Guns, prices and the level each one needs are in `GUNS`. Coins and XP are in `PAY`.
-- VR: right trigger shoots, A reloads, Y swaps guns. Computer: click, R, Q.
+- The 12 guns, their prices, levels, powers, models, effects and sounds are in `guns.js` (`GUNS`). Coins and XP are in `PAY`.
+- VR: right trigger shoots, A reloads, Y swaps guns. Computer: click, right click to aim, R, Q.
 
 ## Ranks
 

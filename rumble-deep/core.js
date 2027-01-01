@@ -83,7 +83,7 @@ caveMat.onBeforeCompile=s=>{s.uniforms.uBake=U.bake;s.uniforms.uTint=U.tint;
  .replace('#include <color_fragment>','#include <color_fragment>\nfloat gr=vn(vW*2.3)*.6+vn(vW*9.)*.4;diffuseColor.rgb*=.55+gr*.9;')
  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vBk*diffuseColor.rgb*uBake*uTint;');};
 // one material for nearly every prop: vertex colour + per-vertex glow
-const glowPatch=m=>{m.onBeforeCompile=s=>{s.uniforms.uGlow=U.glow;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aGlow;varying float vGl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGl=aGlow;');
+export const glowPatch=m=>{m.onBeforeCompile=s=>{s.uniforms.uGlow=U.glow;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aGlow;varying float vGl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGl=aGlow;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGl;uniform float uGlow;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor*vGl*uGlow;');};m.customProgramCacheKey=()=>'glow'+m.type;return m;};
 export const propMat=glowPatch(new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.55,metalness:.25,envMap,envMapIntensity:.28}));
 export const metalMat=glowPatch(new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.22,metalness:.85,envMap,envMapIntensity:.8}));
