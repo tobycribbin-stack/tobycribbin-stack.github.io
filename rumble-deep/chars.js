@@ -213,6 +213,9 @@ export const MONS=[
  {id:'hat',name:'The Drifter',price:350000,r:4,d:'Silent. Stands still, then sprints',sp:7,ai:1.08,quiet:1,still:1,reach:2.2,how:'He stands still in the dark without a sound. Then he runs.'},
  {id:'crook',name:'Mr Crook',price:500000,r:4,d:'Very fast when nobody is looking',sp:7.2,ai:1.45,shy:1,quiet:1,how:'He only moves when nobody looks at him, and you will not hear him.'},
  {id:'cinder',name:'Cinder',price:650000,r:4,d:'Burned, angry and very fast',sp:7.3,ai:1.06,burst:1,reach:1.9,walk:1,how:'He runs in bursts. Get round a corner before he charges.'},
+ {id:'wide',name:'Widebrow',price:400000,r:4,d:'Silent, and always knows where you are',sp:6.8,ai:1,quiet:1,track:1,how:'You will not hear him, and he always knows where you are. Keep looking behind you.'},
+ {id:'nan',name:'Nan',price:900000,r:4,d:'Runs when you look away. Very long arms',sp:7.1,ai:1.08,shy:1,reach:2.1,how:'She only moves when nobody looks at her, and her arms are long. Keep your eyes on her.'},
+ {id:'wail',name:'The Wailer',price:2500000,r:4,d:'Kills the lights and charges out of the dark',sp:7.3,ai:1.06,dark:1,burst:1,sniff:1,reach:1.9,how:'The lights die when he is near. Turn a corner before he charges.'},
  {id:'barb',name:'Barb',price:2000000,r:4,d:'Shoots spikes out of his hand',sp:6.9,ai:1,reach:1.8,walk:1,shoot:1,how:'When he stops and lifts his hand, move. The spikes fly straight.'},
  {id:'sledge',name:'Old Sledge',price:1000000,r:4,d:'Two giant hammers that smash apes to bits',sp:7,ai:1.02,burst:1,reach:2.8,walk:1,smash:1,how:'One hit from those hammers and you are in pieces. Do not let him get close.'}];
 export function makeMon(id){return BEASTS[id]?BEASTS[id]():GHOULS[id]?GHOULS[id]():gnash();}

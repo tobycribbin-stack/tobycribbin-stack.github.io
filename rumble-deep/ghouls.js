@@ -1,13 +1,13 @@
 // The picture hunters. Every part is cut straight out of the player's own pictures (art/*.webp) and inflated into 3D (art/*.bin).
 import {THREE,V3,clamp,lerp,envMap} from './core.js';
-const PI=Math.PI,IDS=['cone','thorn','slab','doll','root','sack','quill','sun','gum','pat','sledge','hat','tangle','mourn','crook','wedge','cinder','barb'],D={},base=new URL('./art/',import.meta.url);
-const X={cone:{lean:.8},thorn:{lean:1},slab:{lean:.9},doll:{lean:.55},sack:{lean:.8},quill:{lean:.9},sun:{lean:.6},gum:{lean:.7},pat:{lean:.3},sledge:{lean:.35,hz:-.2},hat:{lean:.5},tangle:{lean:.6},mourn:{lean:.75},crook:{lean:.6},wedge:{lean:.85},cinder:{lean:.35},barb:{lean:.3},root:{lean:.6,raise:1,hz:-.42,hover:1.72}};
+const PI=Math.PI,IDS=['cone','thorn','slab','doll','root','sack','quill','sun','gum','pat','sledge','hat','tangle','mourn','crook','wedge','cinder','barb','wide','nan','wail'],D={},base=new URL('./art/',import.meta.url);
+const X={cone:{lean:.8},thorn:{lean:1},slab:{lean:.9},doll:{lean:.55},sack:{lean:.8},quill:{lean:.9},sun:{lean:.6},gum:{lean:.7},pat:{lean:.3},sledge:{lean:.35,hz:-.2},hat:{lean:.5},tangle:{lean:.6},mourn:{lean:.75},crook:{lean:.6},wedge:{lean:.85},cinder:{lean:.35},barb:{lean:.3},wide:{lean:.75},nan:{lean:.7},wail:{lean:.6,hz:-.24},root:{lean:.6,raise:1,hz:-.42,hover:1.72}};
 {const J=await(await fetch(new URL('monsters.json',base))).json();
  await Promise.all(IDS.map(async id=>{const j=J[id],[buf,map]=await Promise.all([fetch(new URL(id+'.bin',base)).then(r=>r.arrayBuffer()),new THREE.TextureLoader().loadAsync(new URL(id+'.webp',base).href)]);
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;const P=new Int16Array(buf,0,j.nv*3),T=new Int16Array(buf,j.nv*6,j.nv*2),I=new Uint16Array(buf,j.nv*10,j.ni),geo={};
   for(const k in j.parts){const{v:[v0,vn],i:[i0,n]}=j.parts[k],g=new THREE.BufferGeometry(),p=new Float32Array(vn*3),t=new Float32Array(vn*2);for(let q=0;q<vn*3;q++)p[q]=P[v0*3+q]/8000;for(let q=0;q<vn*2;q++)t[q]=T[v0*2+q]/32767;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(t,2));g.setIndex(new THREE.BufferAttribute(I.slice(i0,i0+n),1));g.computeVertexNormals();geo[k]=g;}
-  const mat=new THREE.MeshLambertMaterial({map,side:THREE.DoubleSide,color:id==='root'||id==='doll'?0xb8b8b8:id==='tangle'||id==='hat'?0xffffff:0xf2f2f2});mat.customProgramCacheKey=()=>'pic';if(id==='cinder')mat.color.multiplyScalar(1.6);if(id==='barb')mat.color.multiplyScalar(1.3);
-  mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*.035+rm*(diffuseColor.rgb*.2+.008);');};
+  const mat=new THREE.MeshLambertMaterial({map,side:THREE.DoubleSide,color:id==='root'||id==='doll'?0xb8b8b8:id==='tangle'||id==='hat'?0xffffff:0xf2f2f2});const gl=/^(wide|nan|wail)$/.test(id);mat.customProgramCacheKey=()=>gl?(id==='wail'?'picW':'picE'):'pic';if(id==='cinder')mat.color.multiplyScalar(1.6);if(id==='barb'||id==='wail')mat.color.multiplyScalar(1.3);if(id==='wide'||id==='nan')mat.color.multiplyScalar(1.5);
+  mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*.035+rm*(diffuseColor.rgb*.2+.008);'+(gl?'float eg=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));totalEmissiveRadiance+=vec3(.5,.52,.5)*'+(id==='wail'?'.16':'1.')+'*smoothstep(.12,.7,eg);':''));};
   D[id]={...j,...X[id],geo,mat};}));}
 /* a loose hand and forearm, for playing as this monster */
 export function beastArm(id,s){const d=D[id];if(!d)return null;const k=s<0&&d.geo.foL?'L':d.geo.foR?'R':'L',g=new THREE.Group(),f=new THREE.Mesh(d.geo['fo'+k],d.mat),h=new THREE.Mesh(d.geo['ha'+k],d.mat);f.position.y=d['L2'+k];g.add(f,h);if(s<0&&k==='R')g.scale.x=-1;g.rotation.x=PI/2;const o=new THREE.Group();o.add(g);return o;}
@@ -40,6 +40,9 @@ function rig(id){const d=D[id],g=new THREE.Group(),B=new THREE.Group();g.add(B);
   else if(id==='sun')H.rotation.set(-r*.1,Math.sin(t*.45)*.15*(1-r),t*(r?2.6:0)%(PI*2)*r+Math.sin(t*.7)*.12*(1-r)),H.scale.setScalar(1+Math.sin(t*2.2)*.02+r*.1);
   else if(id==='gum')H.rotation.set(-r*.22+Math.sin(t*6.5)*.03,Math.sin(t*.9)*.3*(1-r),Math.sin(t*1.3)*.12+tw(17,.94,.4));
   else if(id==='pat')H.rotation.set(-r*.12,Math.sin(t*.55)*.3*(1-r)+tw(29,.95,.3),Math.sin(t*.8)*.09+tw(13,.96,-.35));
+  else if(id==='wide')H.rotation.set(-r*.2+Math.sin(t*.7)*.04,Math.sin(t*.4)*.3*(1-r),Math.sin(t*.55)*.12+tw(13,.97,.28)-r*Math.sin(t*15)*.08);
+  else if(id==='nan')H.rotation.set(-r*.15+Math.sin(t*1.4)*.04,Math.round(Math.sin(t*.45)*2)/2*.5*(1-r),Math.sin(t*.6)*.16+tw(27,.95,.35)),H.scale.setScalar(1+r*(.1+Math.sin(t*21)*.04));
+  else if(id==='wail')H.rotation.set(-r*.3+Math.sin(t*.8)*.05,Math.sin(t*.5)*.22*(1-r),Math.sin(t*.5)*.1+tw(33,.95,.18)),H.scale.y=1+Math.sin(t*1.1)*.02+r*(.2+Math.sin(t*24)*.05);
   else if(id==='cinder')H.rotation.set(-r*.22+Math.sin(t*1.2)*.04,Math.sin(t*.6)*.3*(1-r),Math.sin(t*.9)*.08+tw(23,.94,.4)-r*Math.sin(t*23)*.06);
   else if(id==='barb')H.rotation.set(-r*.1+Math.sin(t*.9)*.05,Math.round(Math.sin(t*.5)*2)/2*.4*(1-r)+tw(31,.95,.25),Math.sin(t*.7)*.1+tw(17,.96,-.4));
   else if(id==='sledge')H.rotation.set(-r*.25+Math.sin(t*1.6)*.05,Math.sin(t*.5)*.25*(1-r),Math.sin(t*.9)*.07+tw(21,.95,.25)),H.scale.y=1+r*(.12+Math.sin(t*19)*.06);
