@@ -78,3 +78,11 @@ Change the number in `version.json` with every upload. The page asks for it firs
 - `war.js` builds the battlefield on a 1 metre grid: trenches, bunkers, bomb holes, the broken house, the tank. Change `front()` to move the front trench and `CR` for the bomb holes.
 - Grenades (`NK`), fire bombs, smoke, planes (`air`), bombs from far away (`art`) and the big guns in the bunkers (`NEST`) are in `horrific.js`.
 - Four kills without dying calls the planes. Ammo boxes and red cross boxes are in the trenches.
+
+## The main lobby
+
+- `lobby.js` paints the ground and adds the stone paths, grass, flowers, lamps, trees, waterfalls and the big name sign. Change `PATHS` to move a path.
+
+## How running feels
+
+- `RUN` in game.js. `boost` is how much faster than your hand you go (1 is exactly your hand), `max` is the top speed, `hold` and `stop` are how fast you stop.
