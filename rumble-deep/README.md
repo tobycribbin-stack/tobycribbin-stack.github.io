@@ -14,7 +14,7 @@ As the monster: grip a body to pick it up. Grip an arm or head and pull (or sque
 
 ## Moving in VR
 No crouching: your height is measured when you start. Stand up and the ape stands up too, or click the left stick to stand tall while sitting. Press your hands down at about belly height and pull back.
-The floor holds your hand: a slow pull moves you exactly as far as your hand goes, a fast one sets your running speed (`RUN` in game.js). Keep swinging to keep moving, stop swinging to stop. Both hands together works too. The game learns how low your arms swing (`RC`) and puts the floor just above that. It works sitting, standing and for any height. B jumps (the torch is a click of the right stick). Your hand sticks to the floor: you never move faster than it pulls. Push the floor with one hand or both to jump; two hands that push you back together give a small bound, and pull down on a wall to climb.
+It works like Gorilla Tag (`vrHands` in game.js). A hand on the floor is planted: pull and you move as fast as it pulls, push down and your arm lifts your body, and if you push fast you fly off when your arm runs out. One hand or two. While running, strokes carry you over the ground and only a push that goes mostly down is a jump. Hands that cannot reach the floor (sitting, short arms) get longer until they can (`RC`). B jumps too.
 
 ## Lobby
 Computer (left of spawn): join or host rooms, skin colour, name, voice test. Mirror (right of spawn). Portals to the Monster Shop and Cosmetic Shop. Green EXIT portals leave any mode.
@@ -58,3 +58,6 @@ A no longer jumps in VR: you jump by pushing off with your arms. With the jetpac
 ## Big areas
 `arenas.js` joins the maze squares into big halls and fields (about three quarters of every map) and puts something special in them: a furnace, a reactor, a temple, a bell tower, castles in Block World. `TALL` is how high the indoor ones are.
 Votes go through every map before one comes back, and MORE MAPS in the lobby shows the next three.
+
+## New versions
+Change the number in `version.json` with every upload. The page asks for it first and loads every file with that number, so nobody plays old files. The number shows on the menu and when VR starts. A new .js file must be added to the list in index.html.
