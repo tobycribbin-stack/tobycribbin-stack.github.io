@@ -153,7 +153,7 @@ function reach(dt){const c=camera.position;if(AN.distanceToSquared(c)>.3)AN.copy
  let lo=0,hit=false,sw=0,dn=9;for(const h of['L','R']){const i=hd[h],q=hk[h];if(i===null){q.ok=false;dn=0;continue;}const p=gp[i].position,y=c.y-p.y;if(!q.ok||Math.abs(y-q.y)>.4){Object.assign(q,{ok:true,y,x:p.x,z:p.z,vy:0,vh:0,dy:0,dx:0,pv:0,y0:y});}
   const e=1-Math.exp(-dt*40);q.vy+=((y-q.y)/D-q.vy)*e;const mv=Math.hypot(p.x-q.x,p.z-q.z);q.vh+=(mv/D-q.vh)*e;if(q.vy>.22){if(!q.dn){q.dn=true;q.y0=q.y;q.dy=q.dx=q.pv=0;}q.dy+=y-q.y;q.dx+=mv;q.pv=Math.max(q.pv,q.vy);q.up=0;}else if((q.up=(q.up||0)+dt)>.05){q.dn=false;q.dy=q.dx=q.pv=0;}q.y=y;q.x=p.x;q.z=p.z;
   if(!busy(h)){lo=Math.max(lo,y);sw=Math.max(sw,q.vh);}dn=Math.min(dn,q.vy);if(hs[h].con)hit=true;}
- RC.t+=dt;RC.q.push([RC.t,lo]);while(RC.q.length&&RC.q[0][0]<RC.t-.9)RC.q.shift();let m=0;for(const q of RC.q)m=Math.max(m,q[1]);RC.air=hit?0:RC.air+dt;RC.sw=Math.max(sw,(RC.sw||0)-dt*1.5);if(m<.2||m>1.15)return;
+ RC.t+=dt;RC.q.push([RC.t,lo]);while(RC.q.length&&RC.q[0][0]<RC.t-.9)RC.q.shift();let m=0;for(const q of RC.q)m=Math.max(m,q[1]);RC.air=hit?0:RC.air+dt;RC.sw=Math.max(sw,(RC.sw||0)-dt*1.5);if(m<.2||m>1.15||MD.open||WD.cur&&P.pos.distanceTo(WD.cur.p)<1.6)return;/* not while you press a menu */
  const to=clamp(m-.065,RC.min,RC.max),try_=RC.air>.25&&RC.sw>.3;/* swinging at nothing: bring the floor up to your hands, quickly */
  if(to>RC.d){if(dn<.5)RC.d=Math.min(to,RC.d+dt*.45);}else if(try_)RC.d=Math.max(to,RC.d-dt*1.1);else if(RC.sw>.3)RC.d=Math.max(to,RC.d-dt*.15);}
 /* your hand -> the ape's hand. Between your shoulder and RC.d the ape's arm goes all the way down to the floor, however far that really is for you */
